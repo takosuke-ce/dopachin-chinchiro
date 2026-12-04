@@ -544,8 +544,11 @@
           <button data-v="on" class="on">ON 🔊</button><button data-v="off">OFF 🔇</button>
         </div>
         <p class="hint">BGM（RPG風アルペジオ）と効果音のON／OFFです。</p>
-        <button class="btn big sky" id="btn-saki-test" style="margin-top:14px;">⚡ 先バレ テスト再生</button>
-        <p class="hint">先バレの音とフラッシュがこの端末でちゃんと出るか、ここで確認できます。</p>
+        <div class="row" style="margin-top:14px;">
+          <button class="btn sky grow" id="btn-saki-test-red">⚡ 先バレ テスト再生（赤／ランダム）</button>
+          <button class="btn sky grow" id="btn-saki-test-ex">👑 先バレ テスト再生（EX）</button>
+        </div>
+        <p class="hint">先バレの音とフラッシュがこの端末でちゃんと出るか、ここで確認できます。赤／ランダムはセブフラ風（約7秒）、EXはインパクトフラッシュ風（約7.2秒）です。</p>
         <label>セーブデータ</label>
         <p class="hint">ガチャでゲットしたキャラ／ダイス・重複数・装備・チケットと、<b style="color:#ffdf7e;">先バレ設定（ON/OFF・赤/EX/ランダム）</b>は、<b style="color:#ffdf7e;">プレイヤー名ごとにこの端末へ自動保存</b>されます。名前を変えると、その名前の記録に切り替わります。</p>
         <button class="btn big ghost" id="btn-reset-save">🗑️ 今の名前のセーブをリセット</button>
@@ -1963,73 +1966,250 @@
           o.start(ac.currentTime+t0); o.stop(ac.currentTime+t0+dur+0.03);
         }catch(e){}
       }
-      function playSakiSound(level){
+      /* ===== 先バレSE (v27差し替え / 外部ファイルなし・Web Audio合成のみ) =====
+         playSakiRed: セブフラ風・約7秒。ライザー160→2600Hz(24Hzトレモロ)＋サブ95→42Hz、
+           1.0秒インパクト、Cメジャー上昇アルペジオ4ラウンド加速、クライマックス全重ね。
+         playSakiEx: エヴァ・インパクトフラッシュ風・約7.2秒。低音2音警報→高速化→
+           ライザー→特大インパクト→確定ファンファーレ＋インフラ余韻。
+         マスターは sakiMakeBus (ソフトクリップ WaveShaper + コンプレッサ) 経由。 */
+      function sakiTonePan(ac, dest, t0, freq, dur, type, vol, pan, bendTo){
+        try{
+          var o = ac.createOscillator(), g = ac.createGain(), p = null;
+          try{ p = (ac.createStereoPanner ? ac.createStereoPanner() : null); if(p) p.pan.value = pan||0; }catch(e){ p=null; }
+          o.type = type || "square";
+          o.frequency.setValueAtTime(freq, ac.currentTime+t0);
+          if(bendTo) o.frequency.exponentialRampToValueAtTime(Math.max(30,bendTo), ac.currentTime+t0+dur);
+          g.gain.setValueAtTime(vol, ac.currentTime+t0);
+          g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime+t0+dur);
+          o.connect(g); if(p){ g.connect(p); p.connect(dest); } else { g.connect(dest); }
+          o.start(ac.currentTime+t0); o.stop(ac.currentTime+t0+dur+0.03);
+        }catch(e){}
+      }
+      function sakiKindFor(info, opts){
+        opts = opts || {};
+        if(opts.sakiKind==="red" || opts.sakiKind==="ex") return opts.sakiKind;
+        if(info && info.sakiKind==="red") return "red";
+        if(info && info.sakiKind==="ex") return "ex";
+        if(opts.forceRainbow) return "ex";
+        if(info && info.res && info.res.type==="pinzoro") return "ex";
+        var m = (info && info.mode) || "red";
+        return (m==="ex") ? "ex" : "red";
+      }
+      function playSakiRed(){
         var ac = audio(); if(!ac) return;
-        var LV = level||0;
         try{
           var bus = sakiMakeBus(ac);
           var now = ac.currentTime;
-          var totalBuild = LV ? 2.05 : 1.55;
-          // (1) サブベース・ドローン 30/40/50Hz + うなり
-          [30,40,50,60.5].forEach(function(f,ix){
-            try{ var o=ac.createOscillator(), g=ac.createGain(); o.type="sine"; o.frequency.value=f;
-              g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(ix<3?(LV?0.13:0.10):0.05, now+0.4);
-              g.gain.exponentialRampToValueAtTime(0.001, now+totalBuild+(LV?1.5:1.0));
-              o.connect(g); g.connect(bus); o.start(now); o.stop(now+totalBuild+(LV?1.6:1.1)); }catch(e){}
-          });
-          // (2) サブベース連打 (30〜50Hzを交互に、加速) + 心臓キック加速
-          var kt=0, gap=0.40, hits = LV?17:13, subF=[38,44,50,34];
-          for(var k=0;k<hits;k++){
-            sakiSubHit(ac, bus, kt, subF[k%subF.length], 0.20+0.14*(k/hits), 0.24);
-            sakiKick(ac, kt, 0.14+0.10*(k/hits), bus);
-            kt+=gap; gap=Math.max(0.08, gap*0.79);
-          }
-          var climax = Math.min(kt+0.05, totalBuild);
-          // (3) 上昇サイレン 2〜3系統 (ノコギリ波)
-          sakiSiren(ac, 0.05, Math.min(1.3,climax), LV?1760:1396, bus);
-          sakiSiren(ac, 0.28, Math.min(1.1,climax), LV?2093:1568, bus);
-          if(LV) sakiSiren(ac, 0.55, Math.min(0.95,climax), 2637, bus);
-          // (4) ノイズスイープ (行きと帰り)
-          sakiNoise(ac, 0, climax+0.15, 260, LV?6400:4200, LV?0.15:0.12, bus);
-          sakiNoise(ac, climax, LV?1.3:0.9, 800, 6200, 0.12, bus);
-          // (5) 矩形波＋ノコギリ波 高速アルペジオ (ピッチベンド付き、二重レイヤー)
-          var arp=[1318,1568,2093,2637,3135,2637,2093,3135,4186,3520];
-          var nArp = LV?34:22;
-          for(var a=0;a<nArp;a++){
-            var af = arp[a%arp.length] * (a>=arp.length ? 1.0 : 1.0);
-            sakiTone(ac, bus, a*0.048, af, 0.11, "square", 0.055, af*1.35);
-            if(a%2===0) sakiTone(ac, bus, a*0.048+0.024, af/2, 0.1, "sawtooth", 0.032, af*0.75);
-          }
-          // クライマックス直前の32分連打
-          for(var b=0;b<12;b++){ var bf=arp[(b*3)%arp.length]; sakiTone(ac, bus, climax-0.55+b*0.042, bf, 0.08, "square", 0.05, bf*1.5); }
-          // (6) 金属FM音 (ベル/グラス系の不協和な輝き)
-          var fmBase=[2210, 2960, 3520, 4435];
-          for(var fmi=0;fmi<(LV?7:4);fmi++) sakiFM(ac, bus, 0.18+fmi*0.24, fmBase[fmi%fmBase.length], 0.5, 0.045);
-          for(var fmj=0;fmj<(LV?6:3);fmj++) sakiFM(ac, bus, climax+0.05+fmj*0.13, fmBase[(fmj+1)%fmBase.length]*1.5, 0.65, 0.06);
-          // (7) 逆再生風ライザー -> クライマックス直前で吸い込む
-          sakiRiser(ac, bus, Math.max(0.05, climax-0.95), 0.92, LV?0.16:0.12);
-          // (8) 確定: サブ・ドロップ (140Hz -> 30Hz) + 爆発コード + ファンファーレ
+          // --- ライザー 160→2600Hz (24Hzトレモロ) + サブ 95→42Hz (0〜1.0s) ---
           try{
-            var drop=ac.createOscillator(), dg=ac.createGain();
-            drop.type="sine"; drop.frequency.setValueAtTime(150, now+climax);
-            drop.frequency.exponentialRampToValueAtTime(30, now+climax+0.85);
-            dg.gain.setValueAtTime(LV?0.34:0.28, now+climax);
-            dg.gain.exponentialRampToValueAtTime(0.001, now+climax+1.0);
-            drop.connect(dg); dg.connect(bus); drop.start(now+climax); drop.stop(now+climax+1.05);
+            var ro = ac.createOscillator(), rg = ac.createGain(), lfo = ac.createOscillator(), lg = ac.createGain();
+            ro.type="sawtooth";
+            ro.frequency.setValueAtTime(160, now);
+            ro.frequency.exponentialRampToValueAtTime(2600, now+1.0);
+            rg.gain.setValueAtTime(0.055, now);
+            rg.gain.exponentialRampToValueAtTime(0.085, now+0.9);
+            rg.gain.exponentialRampToValueAtTime(0.001, now+1.02);
+            lfo.type="sine"; lfo.frequency.value=24; lg.gain.value=0.032;
+            lfo.connect(lg); lg.connect(rg.gain);
+            var rf = ac.createBiquadFilter(); rf.type="lowpass"; rf.frequency.value=5200;
+            ro.connect(rf); rf.connect(rg); rg.connect(bus);
+            ro.start(now); ro.stop(now+1.05); lfo.start(now); lfo.stop(now+1.05);
           }catch(e){}
-          sakiSubHit(ac, bus, climax, 32, 0.34, 0.5);
-          if(LV){ sakiSubHit(ac, bus, climax+0.22, 40, 0.30, 0.45); sakiSubHit(ac, bus, climax+0.46, 48, 0.28, 0.5); sakiSubHit(ac, bus, climax+0.72, 36, 0.26, 0.6); }
-          sakiKick(ac, climax, 0.26, bus);
-          var chord=[523,659,784,1046,1318,1568,2093];
-          chord.forEach(function(f){ sakiTone(ac, bus, climax, f, LV?1.3:1.0, "triangle", 0.075, f*1.01); sakiTone(ac, bus, climax+0.17, f, 0.65, "square", 0.024, f); sakiTone(ac, bus, climax+0.34, f, 0.5, "square", 0.015, f); });
-          var fan=[1046,1318,1568,2093,2637,3135,4186,5274];
-          fan.forEach(function(f,i){ sakiTone(ac, bus, climax+0.05+i*0.065, f, 0.36, "square", 0.055, f*1.2); });
-          if(LV){ for(var s2=0;s2<16;s2++) sakiTone(ac, bus, climax+0.3+s2*0.055, 3400+rnd(2000), 0.1, "sine", 0.04, 5200); }
+          try{
+            var so = ac.createOscillator(), sg = ac.createGain();
+            so.type="sine";
+            so.frequency.setValueAtTime(95, now);
+            so.frequency.exponentialRampToValueAtTime(42, now+1.0);
+            sg.gain.setValueAtTime(0.16, now);
+            sg.gain.setValueAtTime(0.16, now+0.85);
+            sg.gain.exponentialRampToValueAtTime(0.001, now+1.05);
+            so.connect(sg); sg.connect(bus); so.start(now); so.stop(now+1.08);
+          }catch(e){}
+          sakiNoise(ac, 0, 1.0, 300, 5200, 0.07, bus);
+          // --- 1.0秒インパクト (70→34Hz + 高域ノイズ) ---
+          try{
+            var io = ac.createOscillator(), ig = ac.createGain();
+            io.type="sine";
+            io.frequency.setValueAtTime(70, now+1.0);
+            io.frequency.exponentialRampToValueAtTime(34, now+1.55);
+            ig.gain.setValueAtTime(0.34, now+1.0);
+            ig.gain.exponentialRampToValueAtTime(0.001, now+1.65);
+            io.connect(ig); ig.connect(bus); io.start(now+1.0); io.stop(now+1.7);
+          }catch(e){}
+          sakiKick(ac, 1.0, 0.26, bus);
+          sakiNoise(ac, 1.0, 0.5, 5200, 7800, 0.12, bus);
+          sakiNoise(ac, 1.0, 0.35, 900, 260, 0.10, bus);
+          // --- Cメジャー上昇アルペジオ 4ラウンド加速 ---
+          var scale=[523,659,784,1046,1318,1568,2093];
+          var steps=[0.125,0.105,0.088,0.072];
+          var at = 1.18;
+          for(var r=0;r<4;r++){
+            for(var i=0;i<scale.length;i++){
+              var f = scale[i], tt = at + i*steps[r];
+              var pan = (i%2===0) ? -0.65 : 0.65;
+              if(r===3) pan = (i%2===0) ? -0.8 : 0.8;
+              sakiTonePan(ac, bus, tt, f, 0.16, "square", 0.052, pan, null);
+              sakiTonePan(ac, bus, tt, f*2, 0.13, "triangle", 0.030, -pan, null);
+              sakiTonePan(ac, bus, tt, f/2, 0.15, "sine", 0.042, 0, null);
+            }
+            at += scale.length*steps[r] + 0.06;
+          }
+          var climax = at + 0.08; // ≒3.99s
+          // --- クライマックス: コード全重ね 523〜3136Hz + サブ 55→30Hz ---
+          var chord=[523,659,784,1046,1318,1568,2093,2618,3136];
+          chord.forEach(function(f,ix){
+            sakiTonePan(ac, bus, climax, f, 1.9, "triangle", 0.062, (ix%2? 0.35:-0.35), f*1.005);
+            sakiTonePan(ac, bus, climax+0.14, f, 1.15, "square", 0.020, (ix%2? -0.3:0.3), null);
+          });
+          try{
+            var co = ac.createOscillator(), cg = ac.createGain();
+            co.type="sine";
+            co.frequency.setValueAtTime(55, now+climax);
+            co.frequency.exponentialRampToValueAtTime(30, now+climax+1.15);
+            cg.gain.setValueAtTime(0.32, now+climax);
+            cg.gain.exponentialRampToValueAtTime(0.001, now+climax+1.5);
+            co.connect(cg); cg.connect(bus); co.start(now+climax); co.stop(now+climax+1.55);
+          }catch(e){}
+          sakiKick(ac, climax, 0.24, bus);
+          sakiNoise(ac, climax, 1.1, 700, 6400, 0.10, bus);
+          // キラキラ 2093〜4186Hz
+          var spark=[2093,2637,3136,4186,3136,4186];
+          for(var s=0;s<14;s++){
+            var sf = spark[s%spark.length];
+            sakiTonePan(ac, bus, climax+0.28+s*0.11, sf, 0.14, "sine", 0.042, (s%2? 0.6:-0.6), sf*1.15);
+          }
+          // 余韻ピン 4186Hz (〜7.0s)
+          sakiTonePan(ac, bus, 6.25, 4186, 0.75, "sine", 0.05, 0, 4186*1.02);
+          sakiTonePan(ac, bus, 6.25, 2093, 0.7, "triangle", 0.022, 0, null);
         }catch(e){
-          var notes=[1318,1568,2093,2637,3135,2637,3135,4186];
-          for(var i=0;i<notes.length;i++) blip(notes[i], i*0.07, 0.16, "square", 0.06);
+          var notes=[523,659,784,1046,1318,1568,2093];
+          for(var i2=0;i2<notes.length;i2++) blip(notes[i2], i2*0.09, 0.2, "square", 0.05);
         }
       }
+      function sakiAlarmTone(ac, dest, t0, freq, dur, vol){
+        try{
+          var o = ac.createOscillator(), g = ac.createGain(), fl = ac.createBiquadFilter();
+          o.type="sawtooth"; o.frequency.setValueAtTime(freq, ac.currentTime+t0);
+          fl.type="lowpass"; fl.frequency.value=2400; fl.Q.value=3;
+          g.gain.setValueAtTime(0.0001, ac.currentTime+t0);
+          g.gain.exponentialRampToValueAtTime(vol, ac.currentTime+t0+0.025);
+          g.gain.setValueAtTime(vol, ac.currentTime+t0+Math.max(0.03,dur-0.03));
+          g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime+t0+dur);
+          o.connect(fl); fl.connect(g); g.connect(dest);
+          o.start(ac.currentTime+t0); o.stop(ac.currentTime+t0+dur+0.03);
+        }catch(e){}
+      }
+      function playSakiEx(){
+        var ac = audio(); if(!ac) return;
+        try{
+          var bus = sakiMakeBus(ac);
+          var now = ac.currentTime;
+          // --- 前半: 低音2音警報サイレン (基準 196→207→220→233Hz × 約1.335倍) ---
+          var bases=[196,207,220,233];
+          var ct = 0;
+          for(var c=0;c<4;c++){
+            var b = bases[c], hi = b*1.335, half = 0.30;
+            sakiAlarmTone(ac, bus, ct, b, half, 0.085);
+            sakiAlarmTone(ac, bus, ct+half, hi, half, 0.085);
+            // 各サイクル: サブ 58→30Hz + 金属ティック
+            try{
+              var po = ac.createOscillator(), pg = ac.createGain();
+              po.type="sine";
+              po.frequency.setValueAtTime(58, now+ct);
+              po.frequency.exponentialRampToValueAtTime(30, now+ct+0.5);
+              pg.gain.setValueAtTime(0.20, now+ct);
+              pg.gain.exponentialRampToValueAtTime(0.001, now+ct+0.55);
+              po.connect(pg); pg.connect(bus); po.start(now+ct); po.stop(now+ct+0.6);
+            }catch(e){}
+            sakiFM(ac, bus, ct, 2960, 0.08, 0.035);
+            sakiFM(ac, bus, ct+half, 3520, 0.08, 0.03);
+            ct += half*2; // 0.6s ×4 = 2.4s
+          }
+          // --- 中盤: 警報高速化 (247〜294Hz) + 上昇アルペジオ 523〜2637Hz (2.4〜3.95s) ---
+          var fast=[247,262,277,294];
+          var ft = 2.4;
+          for(var c2=0;c2<4;c2++){
+            var fb2 = fast[c2], fh = fb2*1.335, hf = 0.19;
+            sakiAlarmTone(ac, bus, ft, fb2, hf, 0.075);
+            sakiAlarmTone(ac, bus, ft+hf, fh, hf, 0.075);
+            sakiFM(ac, bus, ft, 3136, 0.07, 0.028);
+            ft += hf*2;
+          }
+          var arpEx=[523,659,784,1046,1318,1568,2093,2637];
+          for(var a=0;a<arpEx.length;a++){
+            sakiTonePan(ac, bus, 2.55+a*0.13, arpEx[a], 0.15, "square", 0.042, (a%2? 0.6:-0.6), arpEx[a]*1.2);
+            sakiTonePan(ac, bus, 2.55+a*0.13, arpEx[a]*2, 0.11, "triangle", 0.022, (a%2? -0.5:0.5), null);
+          }
+          sakiNoise(ac, 2.4, 1.5, 260, 3600, 0.06, bus);
+          // --- 3.95s ライザー 200→3400Hz ---
+          try{
+            var ro2 = ac.createOscillator(), rg2 = ac.createGain();
+            ro2.type="sawtooth";
+            ro2.frequency.setValueAtTime(200, now+3.95);
+            ro2.frequency.exponentialRampToValueAtTime(3400, now+4.52);
+            rg2.gain.setValueAtTime(0.0001, now+3.95);
+            rg2.gain.exponentialRampToValueAtTime(0.09, now+4.48);
+            rg2.gain.exponentialRampToValueAtTime(0.001, now+4.55);
+            var rf2 = ac.createBiquadFilter(); rf2.type="lowpass"; rf2.frequency.value=6000;
+            ro2.connect(rf2); rf2.connect(rg2); rg2.connect(bus);
+            ro2.start(now+3.95); ro2.stop(now+4.58);
+          }catch(e){}
+          sakiRiser(ac, bus, 3.95, 0.58, 0.10);
+          // --- 4.55s 特大インパクト ---
+          try{
+            var io2 = ac.createOscillator(), ig2 = ac.createGain();
+            io2.type="sine";
+            io2.frequency.setValueAtTime(85, now+4.55);
+            io2.frequency.exponentialRampToValueAtTime(23, now+5.65);
+            ig2.gain.setValueAtTime(0.42, now+4.55);
+            ig2.gain.exponentialRampToValueAtTime(0.001, now+5.75);
+            io2.connect(ig2); ig2.connect(bus); io2.start(now+4.55); io2.stop(now+5.8);
+          }catch(e){}
+          sakiKick(ac, 4.55, 0.30, bus);
+          sakiNoise(ac, 4.55, 0.9, 4800, 180, 0.20, bus); // 爆発ノイズ
+          sakiNoise(ac, 4.55, 0.45, 6000, 8200, 0.10, bus);
+          var crash=[741,1108,1660,2217,3322];
+          crash.forEach(function(cf){ sakiFM(ac, bus, 4.55, cf, 0.85, 0.055); });
+          // クランク反響 (遅れて弱く繰り返す金属)
+          [0.22,0.44,0.68].forEach(function(dly,di){
+            crash.forEach(function(cf2){ sakiFM(ac, bus, 4.55+dly, cf2*1.01, 0.5, 0.030-di*0.007); });
+          });
+          // --- 確定ファンファーレ 523→2093Hz ---
+          var fanEx=[523,659,784,1046,1318,1568,2093];
+          fanEx.forEach(function(f,i){
+            sakiTonePan(ac, bus, 4.72+i*0.09, f, 0.42, "square", 0.050, (i%2? 0.4:-0.4), f*1.15);
+            sakiTonePan(ac, bus, 4.72+i*0.09, f, 0.55, "triangle", 0.045, 0, null);
+          });
+          var chordEx=[523,659,784,1046,1568,2093];
+          chordEx.forEach(function(f){
+            sakiTonePan(ac, bus, 5.42, f, 1.15, "triangle", 0.05, 0, f*1.005);
+          });
+          // キラキラ 2637〜5274Hz
+          var spEx=[2637,3136,4186,5274,4186,5274];
+          for(var s2=0;s2<10;s2++){
+            var sf2 = spEx[s2%spEx.length];
+            sakiTonePan(ac, bus, 5.5+s2*0.11, sf2, 0.13, "sine", 0.038, (s2%2? 0.65:-0.65), sf2*1.12);
+          }
+          // インフラ余韻 46→24Hz 約2秒
+          try{
+            var uo = ac.createOscillator(), ug = ac.createGain();
+            uo.type="sine";
+            uo.frequency.setValueAtTime(46, now+4.9);
+            uo.frequency.exponentialRampToValueAtTime(24, now+6.9);
+            ug.gain.setValueAtTime(0.0001, now+4.9);
+            ug.gain.exponentialRampToValueAtTime(0.15, now+5.15);
+            ug.gain.exponentialRampToValueAtTime(0.001, now+6.95);
+            uo.connect(ug); ug.connect(bus); uo.start(now+4.9); uo.stop(now+7.0);
+          }catch(e){}
+          // 余韻ピン (〜7.2s)
+          sakiTonePan(ac, bus, 6.75, 5274, 0.45, "sine", 0.042, 0, 5274*1.02);
+          sakiTonePan(ac, bus, 6.75, 2637, 0.4, "triangle", 0.018, 0, null);
+        }catch(e){
+          var notes2=[196,262,523,1046,2093];
+          for(var i3=0;i3<notes2.length;i3++) blip(notes2[i3], i3*0.12, 0.25, "square", 0.05);
+        }
+      }
+
       function countOf(isChar, id){ var m = isChar ? S.charCounts : S.diceCounts; return m[id]||0; }
       function isDupSparkle(isChar, id){ return countOf(isChar, id) >= 5; }
       function sakiFlash(color){
@@ -2252,13 +2432,21 @@
       /* --- settings modal / leave --- */
       $("btn-settings").addEventListener("click", function(){ syncSakiSegs(); $("settings-modal").classList.add("show"); playClickSound(); });
       $("btn-settings-close").addEventListener("click", function(){ $("settings-modal").classList.remove("show"); });
-      /* 先バレ テスト再生：設定を閉じてから本番と同じ経路（カットイン＋最前面フラッシュ＋激アツ音）で再生する */
-      $("btn-saki-test").addEventListener("click", function(){
+      /* 先バレ テスト再生：設定を閉じてから本番と同じ経路（カットイン＋最前面フラッシュ＋SE）で再生する */
+      $("btn-saki-test-red").addEventListener("click", function(){
         audio();
         $("settings-modal").classList.remove("show");
         var testIdx = (S.players.length && S.myIdx>=0 && S.myIdx<S.players.length) ? S.myIdx : 0;
-        showCutin({ idx:testIdx, res:{type:"shigoro", mult:2, score:400, label:"🌈 シゴロ！"} }, function(){}, {
-          title:"先バレ テスト再生", text:"⚡ 先バレ ⚡", sub:"音とフラッシュが出ればOKです（シゴロ以上の先バレは本番でも必ず発火します）", hold:2200
+        showCutin({ idx:testIdx, res:{type:"shigoro", mult:2, score:400, label:"🌈 シゴロ！"}, sakiKind:"red" }, function(){}, {
+          sakiKind:"red", title:"先バレ テスト再生（赤／ランダム）", text:"⚡ 先バレ ⚡", sub:"赤／ランダムのSE（セブフラ風・約7秒）が出ればOKです", hold:2600
+        });
+      });
+      $("btn-saki-test-ex").addEventListener("click", function(){
+        audio();
+        $("settings-modal").classList.remove("show");
+        var testIdx = (S.players.length && S.myIdx>=0 && S.myIdx<S.players.length) ? S.myIdx : 0;
+        showCutin({ idx:testIdx, res:{type:"pinzoro", mult:5, score:600, label:"👑 ピンゾロ！"}, sakiKind:"ex" }, function(){}, {
+          sakiKind:"ex", title:"先バレ テスト再生（EX）", text:"👑 先バレ EX 👑", sub:"EXのSE（インパクトフラッシュ風・約7.2秒）が出ればOKです", hold:2600
         });
       });
       /* セーブリセット（今のプレイヤー名の記録だけ初期状態に戻す） */
@@ -2536,8 +2724,9 @@
           if(info.res.type==="pinzoro") setTimeout(function(){ sakiFlash("#ffe066"); }, 260);
         }
         audio(); // AudioContextを確実に再開してから鳴らす（Botターンでも無音にならないように）
-        playSakiSound((info.res.type==="pinzoro"||opts.forceRainbow) ? 1 : 0);
-        if(info.res.type==="pinzoro"){ playBigFanfare(); confettiBurst(26); }
+        var sakiKind = sakiKindFor(info, opts);
+        if(sakiKind==="ex") playSakiEx(); else playSakiRed();
+        if(info.res.type==="pinzoro"){ confettiBurst(26); }
         else confettiBurst(10);
         if(navigator.vibrate) navigator.vibrate(info.res.type==="pinzoro" ? [200,70,200,70,200,70,420] : [180,80,180,80,320]);
         var closed = false;
@@ -3168,7 +3357,7 @@
         }
         if(saki){
           $("btn-roll").disabled = true;
-          if(typeof MP!=="undefined" && MP.active && MP.isHost) mpBroadcast({type:"saki", info:{idx:saki.idx, res:saki.res, mode:saki.mode}});
+          if(typeof MP!=="undefined" && MP.active && MP.isHost) mpBroadcast({type:"saki", info:{idx:saki.idx, res:saki.res, mode:saki.mode, sakiKind:sakiKindFor(saki, {})}});
           showCutin(saki, function(){ beginRoll(); });
         } else {
           beginRoll();
@@ -3220,7 +3409,7 @@
               // reveal the real pinzoro dice
               dieEls.forEach(function(dd, i3){ dd.classList.remove("fake-die"); dd.innerHTML = pipsHTML(S.currentDice[i3]); dd.classList.remove("pop-in"); void dd.offsetWidth; dd.classList.add("pop-in"); });
               sakiFlash("#ff6b9d"); setTimeout(function(){ sakiFlash("#ffe066"); }, 240);
-              playBigFanfare(); confettiBurst(30);
+              confettiBurst(30);
               if(navigator.vibrate) navigator.vibrate([160,60,160,60,400]);
               logLine("　⚡ フリーズ解除！実は <b>ピンゾロ</b> の目でした！");
               var info = { idx:S.turnOrder[S.turnPos], res:{type:"pinzoro", mult:5, score:600, label:"👑 ピンゾロ！"} };
@@ -3988,7 +4177,7 @@
           logLineSafe("　🗡️ 覇王の進撃！"+currentPlayer().name+" が "+data.val+" の目を保持した");
           return;
         }
-        if(data.type==="saki"){ showCutin({idx:data.info.idx, res:data.info.res, mode:data.info.mode}, function(){}); return; }
+        if(data.type==="saki"){ showCutin({idx:data.info.idx, res:data.info.res, mode:data.info.mode, sakiKind:data.info.sakiKind}, function(){}, {sakiKind:data.info.sakiKind}); return; }
         if(data.type==="fakeStart"){
           S.turnOrder=data.turnOrder; S.turnPos=data.turnPos; S.throwIdx=data.throwIdx||0;
           runFakePinzoro(data.realDice); return;
