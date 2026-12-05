@@ -2768,6 +2768,12 @@
         return base;
       }
       function slimeHidesFor(throwerIdx){ return !!(S.roundSkills && S.roundSkills.slimeBy>=0 && S.roundSkills.slimeBy!==throwerIdx); }
+      /* ラウンド状態（roundSkills.slimeBy）から「現在のプレイヤーがスライムアタックの対象か」を判定する。
+         ロール経路に依存せず常に対象判定できるため、成立出目プレビューの漏れ防止に使う。 */
+      function slimeBlindNow(){
+        if(!S.turnOrder || !S.turnOrder.length) return false;
+        return slimeHidesFor(S.turnOrder[S.turnPos]);
+      }
       function applyDiceFaces(els, dice, throwerIdx){
         var hide = slimeHidesFor(throwerIdx);
         for(var i=0;i<els.length;i++){
@@ -3538,6 +3544,12 @@
         S.selectedExclude = idx;
         var dieEls = $("dice-area").children;
         for(var i=0;i<dieEls.length;i++) dieEls[i].classList.toggle("excluded", i===idx);
+        if(S.turnHidden || slimeBlindNow()){
+          /* スライムアタック対象の選択中は成立出目プレビューを出さず、案内だけ表示する */
+          $("dice-hint").textContent = "🫥 スライムアタック発動中！目が見えないまま選択中…";
+          $("btn-exclude-confirm").style.display = "block";
+          return;
+        }
         var ev = evalExcludes(S.currentDice);
         var r = ev[idx].res;
         var rest = ev[idx].rest;
