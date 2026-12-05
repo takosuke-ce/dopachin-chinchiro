@@ -240,6 +240,17 @@
       @keyframes puchunDark{ 0%{ opacity:0;} 18%{ opacity:.92;} 55%{ opacity:.92;} 100%{ opacity:0;} }
       body.frozen-freeze #app{ filter:grayscale(.85) contrast(1.25) brightness(.75); }
       body.frozen-freeze .die{ animation:none !important; }
+      #puchun-dark.hold{ opacity:.93; transition:opacity .12s linear; }
+      /* フリーズ演出：虹イルミネーション（画面全体を虹色に洗う発光レイヤー） */
+      #freeze-rainbow{ position:fixed; inset:0; z-index:58; pointer-events:none; opacity:0; mix-blend-mode:screen;
+        background:linear-gradient(115deg, rgba(255,93,93,.55), rgba(255,184,0,.55), rgba(47,214,163,.55), rgba(56,182,255,.55), rgba(199,125,255,.55), rgba(255,93,93,.55));
+        background-size:300% 300%; }
+      #freeze-rainbow.go{ animation:freezeRainbow 2.4s ease-in-out; }
+      @keyframes freezeRainbow{ 0%{ opacity:0; background-position:0% 50%; filter:hue-rotate(0deg);} 18%{ opacity:.85;} 55%{ opacity:1; background-position:100% 50%;} 80%{ opacity:.9; filter:hue-rotate(160deg);} 100%{ opacity:0; background-position:0% 50%; filter:hue-rotate(320deg);} }
+      /* フリーズ演出：画面シェイク（既存の body.shake より強め・専用） */
+      body.freeze-shake{ animation:freezeShake .9s linear 2; }
+      @keyframes freezeShake{ 0%,100%{ transform:translate(0,0);} 10%{ transform:translate(-7px,3px) rotate(-.4deg);} 20%{ transform:translate(6px,-4px);} 30%{ transform:translate(-8px,-2px) rotate(.4deg);} 40%{ transform:translate(7px,4px);} 50%{ transform:translate(-6px,2px);} 60%{ transform:translate(8px,-3px) rotate(-.3deg);} 70%{ transform:translate(-5px,-4px);} 80%{ transform:translate(6px,3px);} 90%{ transform:translate(-4px,1px);} }
+      @media (prefers-reduced-motion: reduce){ body.freeze-shake{ animation:none; } }
       .die.fake-die{ outline:3px dashed rgba(255,255,255,.35); }
       #gacha-result .gr-pixel{ width:176px; height:176px; background:radial-gradient(circle at 50% 32%, #243a63, #0b1526 78%); border:1px solid var(--gold-dim); border-radius:16px; padding:8px; margin:10px auto; animation:ciIn .55s cubic-bezier(.2,1.6,.4,1); display:flex; align-items:center; justify-content:center; }
       #rules{ background:rgba(2,4,10,.82); }
@@ -303,6 +314,7 @@
     <div class="flashfx" id="flashfx"></div>
     <div id="saki-flash"></div>
     <div id="puchun-dark"></div>
+    <div id="freeze-rainbow"></div>
     <div id="app">
 
       <!-- ============ TITLE ============ -->
@@ -538,7 +550,7 @@
         <div class="seg" id="seg-saki-mode">
           <button data-v="red" class="on">赤 🔴</button><button data-v="ex">EX 👑</button><button data-v="random">ランダム 🎲</button>
         </div>
-        <p class="hint">この設定は<b style="color:#ffdf7e;">あなた個人の設定</b>で、プレイヤー名ごとに保存されます。他のプレイヤーの設定とは混ざりません。ゲーム中は<b style="color:#ffdf7e;">サイコロを振る本人</b>の設定で判定されます（マルチでは各ゲストが参加時に自分の設定をホストへ送り、ホストがその人の設定で判定します。BotはON／赤が既定です）。<br/>赤＝シゴロ以上かヒフミの気配で発動／EX＝ピンゾロの時だけ／ランダム＝発動するかも？色は白固定のドキドキ仕様。先バレはベット後、「サイコロを振る」を押した直後に判定されます。さらにレア演出として、ピンゾロの投げでは偽の弱い目を見せてから「ぷちゅん」とフリーズし「実はピンゾロでした！」になる虹バレ偽装演出がまれに発生します（先バレOFFでも低確率で発生／虹バレ時は虹バレの5%）。</p>
+        <p class="hint">この設定は<b style="color:#ffdf7e;">あなた個人の設定</b>で、プレイヤー名ごとに保存されます。他のプレイヤーの設定とは混ざりません。ゲーム中は<b style="color:#ffdf7e;">サイコロを振る本人</b>の設定で判定されます（マルチでは各ゲストが参加時に自分の設定をホストへ送り、ホストがその人の設定で判定します。BotはON／赤が既定です）。<br/>赤＝シゴロ以上かヒフミの気配で発動／EX＝ピンゾロの時だけ／ランダム＝発動するかも？色は白固定のドキドキ仕様。先バレはベット後、「サイコロを振る」を押した直後に判定されます。さらにレア演出として、シゴロ以上の目が内部で成立した投げでは一投ごとに20%の確率で、まず偽の目で「目なし」と表示されたのち画面がフリーズし、専用SEと虹の閃光とともに本物の目が明かされるフリーズ演出が発生します（先バレ設定とは独立して発生します）。</p>
         <label>サウンド</label>
         <div class="seg" id="seg-sound">
           <button data-v="on" class="on">ON 🔊</button><button data-v="off">OFF 🔇</button>
@@ -2218,23 +2230,113 @@
         f.classList.remove("go"); void f.offsetWidth; f.classList.add("go");
         flashFX();
       }
-      function playPuchun(){
+      /* ===== フリーズ演出SE 最終形 (約4.4秒 / Web Audio合成のみ・外部ファイルなし) =====
+         ハラキリドライブ系の「唸る高域スクリーム」を解析特徴で再構成したもの:
+         主音はF(698Hz)の持続スクリーム＋倍音1397/2794Hz、エネルギーは1kHz以上が中心で
+         低音は薄く、約0.1秒周期のパルスと0.2秒のうねりで震える。
+         0.0s: 高域ノイズのクラック＋控えめなサブ一打(70→32Hz)
+         0.12-3.30s【核】: F持続スクリーム (下記 freezeScream)
+         3.34s: インパクト (サブ88→23Hzドロップ＋爆発ノイズ＋FMクラッシュ)＋スクリーチ＋スパークル
+         マスターは sakiMakeBus (強めのソフトクリップ WaveShaper＋コンプレッサ) 経由。 */
+      function freezeScream(ac, bus, t0, dur){
+        try{
+          var tEnd = t0 + dur, tSag = t0 + dur*0.46, tRise = 2.62;
+          var g = ac.createGain();
+          var base = 0.16;
+          g.gain.setValueAtTime(0.0001, ac.currentTime+t0);
+          g.gain.exponentialRampToValueAtTime(base, ac.currentTime+t0+0.07);
+          g.gain.setValueAtTime(base, ac.currentTime+Math.max(t0+0.1, tEnd-0.12));
+          g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime+tEnd+0.05);
+          // 振幅変調: 24Hzグロウル(唸り) / 10Hzゲートパルス(約0.1秒周期) / 5Hzマクロうねり(約0.2秒周期)
+          [[24, base*0.42, "sine"],[10, base*0.30, "square"],[5, base*0.16, "sine"]].forEach(function(cfg){
+            var lfo=ac.createOscillator(), lg=ac.createGain();
+            lfo.type=cfg[2]; lfo.frequency.value=cfg[0]; lg.gain.value=cfg[1];
+            lfo.connect(lg); lg.connect(g.gain);
+            lfo.start(ac.currentTime+t0); lfo.stop(ac.currentTime+tEnd+0.1);
+          });
+          g.connect(bus);
+          // ピッチ曲線: 前半は×0.985へ垂れ、2.62sから×1.5へ上昇
+          function bend(osc, freq){
+            osc.frequency.setValueAtTime(freq, ac.currentTime+t0);
+            osc.frequency.linearRampToValueAtTime(freq*0.985, ac.currentTime+tSag);
+            osc.frequency.linearRampToValueAtTime(freq*0.985, ac.currentTime+tRise);
+            osc.frequency.linearRampToValueAtTime(freq*1.5, ac.currentTime+tEnd);
+          }
+          function voice(freq, type, vol, detune){
+            var o=ac.createOscillator(), og=ac.createGain();
+            o.type=type; if(detune) o.detune.value=detune;
+            bend(o, freq);
+            og.gain.value=vol;
+            o.connect(og); og.connect(g);
+            o.start(ac.currentTime+t0); o.stop(ac.currentTime+tEnd+0.1);
+            return o;
+          }
+          voice(698, "sawtooth", 0.11, -8);   // Fスクリーム本隊 (デチューン2本)
+          voice(698, "sawtooth", 0.11, 8);
+          voice(1397, "square", 0.05, 0);     // 倍音1
+          var tri = voice(2794, "triangle", 0.05, 0); // 倍音2 (微ビブラート付き)
+          var vib=ac.createOscillator(), vg=ac.createGain();
+          vib.type="sine"; vib.frequency.value=6; vg.gain.value=7;
+          vib.connect(vg); vg.connect(tri.frequency);
+          vib.start(ac.currentTime+t0); vib.stop(ac.currentTime+tEnd+0.1);
+          voice(5588, "sine", 0.016, 0);      // 高域のエア感
+          // 349Hz FM唸り (スクリームの下でうねるサブ・グロウル)
+          var car=ac.createOscillator(), mod=ac.createOscillator(), mg=ac.createGain(), cg=ac.createGain();
+          car.type="sine"; bend(car, 349);
+          mod.type="sine"; mod.frequency.value=349*1.51;
+          mg.gain.setValueAtTime(349*1.1, ac.currentTime+t0);
+          mg.gain.linearRampToValueAtTime(349*0.5, ac.currentTime+tEnd);
+          cg.gain.value=0.05;
+          mod.connect(mg); mg.connect(car.frequency);
+          car.connect(cg); cg.connect(g);
+          car.start(ac.currentTime+t0); mod.start(ac.currentTime+t0);
+          car.stop(ac.currentTime+tEnd+0.1); mod.stop(ac.currentTime+tEnd+0.1);
+        }catch(e){}
+      }
+      function playFreezeSE(){
         var ac = audio(); if(!ac) return;
         try{
-          // 吸い込まれるような下降 + ノイズカット -> 一瞬の無音 -> 重低音ブーム
-          var o = ac.createOscillator(), g = ac.createGain();
-          o.type = "sine";
-          o.frequency.setValueAtTime(1800, ac.currentTime);
-          o.frequency.exponentialRampToValueAtTime(70, ac.currentTime + 0.34);
-          g.gain.setValueAtTime(0.16, ac.currentTime);
-          g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.40);
-          o.connect(g); g.connect(ac.destination);
-          o.start(ac.currentTime); o.stop(ac.currentTime + 0.42);
-          sakiNoise(ac, 0, 0.34, 4200, 240, 0.12);
-          sakiKick(ac, 0.52, 0.26); sakiKick(ac, 0.66, 0.18);
-          blip(58, 0.52, 0.5, "square", 0.12);
-          // 0.40-0.52 は意図的な無音フリーズ区間
-        }catch(e){}
+          var bus = sakiMakeBus(ac);
+          // 0.0s: 時が止まる一撃 — 高域ノイズのクラック＋控えめなサブ一打 (70→32Hz)
+          sakiNoise(ac, 0, 0.12, 6500, 3000, 0.22, bus);
+          var so=ac.createOscillator(), sg=ac.createGain();
+          so.type="sine";
+          so.frequency.setValueAtTime(70, ac.currentTime);
+          so.frequency.exponentialRampToValueAtTime(32, ac.currentTime+0.22);
+          sg.gain.setValueAtTime(0.20, ac.currentTime);
+          sg.gain.exponentialRampToValueAtTime(0.001, ac.currentTime+0.30);
+          so.connect(sg); sg.connect(bus);
+          so.start(ac.currentTime); so.stop(ac.currentTime+0.32);
+          // 0.12-3.30s【核】: F持続スクリーム
+          freezeScream(ac, bus, 0.12, 3.18);
+          // 高域ノイズシーン (薄く)
+          sakiNoise(ac, 0.12, 3.10, 7500, 9500, 0.028, bus);
+          // キラキラ・アルペジオ (3136-10465Hz) を左右交互に散らす
+          var spk=[3136,4186,5233,6272,7840,10465,6272,4186,3136,5233,7840,10465,5588,8372];
+          for(var si=0; si<spk.length; si++) sakiTonePan(ac, bus, 0.30+si*0.21, spk[si], 0.10, "sine", 0.028, si%2 ? 0.7 : -0.7, null);
+          // キックは0.4秒間隔で薄く (低音主体にしない: バスを通さず小音量)
+          for(var kt=0.52; kt<3.2; kt+=0.4) sakiKick(ac, kt, 0.05, ac.destination);
+          // 3.34s: インパクト — サブ88→23Hzドロップ＋爆発ノイズ＋FMクラッシュ＋スクリーチ＋スパークル
+          var it = ac.currentTime + 3.34;
+          var io=ac.createOscillator(), ig=ac.createGain();
+          io.type="sine";
+          io.frequency.setValueAtTime(88, it);
+          io.frequency.exponentialRampToValueAtTime(23, it+0.5);
+          ig.gain.setValueAtTime(0.55, it);
+          ig.gain.exponentialRampToValueAtTime(0.001, it+0.85);
+          io.connect(ig); ig.connect(bus);
+          io.start(it); io.stop(it+0.9);
+          sakiNoise(ac, 3.34, 0.5, 3000, 120, 0.28, bus);
+          sakiFM(ac, bus, 3.34, 1046, 0.5, 0.12);
+          sakiFM(ac, bus, 3.35, 2093, 0.45, 0.09);
+          sakiFM(ac, bus, 3.36, 2794, 0.4, 0.08);
+          sakiTone(ac, bus, 3.34, 4186, 0.5, "sawtooth", 0.045, 5600);
+          var isp=[5274,6593,7902,10465];
+          for(var ii=0; ii<isp.length; ii++) sakiTonePan(ac, bus, 3.38+ii*0.09, isp[ii], 0.22, "sine", 0.035, ii%2 ? -0.5 : 0.5, null);
+        }catch(e){
+          var fn=[698,1397,698,2093];
+          for(var fi=0; fi<fn.length; fi++) blip(fn[fi], fi*0.14, 0.22, "sawtooth", 0.05);
+        }
       }
       /* スキル発動SE：風切り＋金属の斬撃音 → 重低音ドロップ＋キラキラ */
       function playSkillSE(){
@@ -2482,7 +2584,8 @@
         var sko=$("skill-cutin"); if(sko) sko.classList.remove("show","split","slashing","clean");
         var zp=$("zombie-prompt"); if(zp) zp.classList.remove("show");
         skillCutinQueue.length = 0; skillCutinBusy = false; S.zombieResolver = null; S.pickMode = null; S.keepDie = null;
-        if(typeof fakeState!=="undefined" && fakeState){ fakeState.timers.forEach(function(t){ clearTimeout(t); }); fakeState = null; }
+        if(typeof fakeState!=="undefined" && fakeState){ fakeState.timers.forEach(function(t){ clearTimeout(t); }); if(fakeState.iv) clearInterval(fakeState.iv); fakeState = null; }
+        if(typeof cleanupFakeFx==="function") cleanupFakeFx();
         S.rolling = false;
         document.body.classList.remove("shake");
         document.body.classList.remove("frozen-freeze");
@@ -3348,18 +3451,13 @@
         // peek at this throw's dice (スキル効果を反映した実効値) and judge sakibare NOW
         var peek = computeThrowDice(turnIdx);
         var saki = checkSakibareForThrow(turnIdx, peek);
-        // --- Rainbow fake-freeze (puchun): pinzoro-only special performance ---
-        // (A) sakibare OFF / uncustomised: still fires at low probability on pinzoro throws.
-        // (B) rainbow bare active (pinzoro cut-in would fire): 5% of those become the fake version.
-        if(bestResOf(peek).type==="pinzoro"){
-          var fake = false;
-          var throwerSaki = sakiForIdx(S.turnOrder[S.turnPos]); // 偽装演出の発生条件も振る本人の設定で判定
-          if(!throwerSaki.on) fake = Math.random() < 0.08;
-          else if(saki) fake = Math.random() < 0.05;
-          if(fake){
-            if(typeof MP!=="undefined" && MP.active && MP.isHost) mpBroadcast({type:"fakeStart", realDice:peek, turnPos:S.turnPos, turnOrder:S.turnOrder, throwIdx:S.throwIdx});
-            runFakePinzoro(peek); return;
-          }
+        // --- フリーズ演出 (旧・偽ピンゾロ「ぷちゅん」を置き換え) ---
+        // 最適除外でシゴロ/アラシ/ピンゾロが内部成立した投げで、一投ごとに20%判定。
+        // 先バレ設定とは独立して発動し (Botの投げでも出る)、先バレカットインより優先される。
+        var peekBest = bestResOf(peek);
+        if((peekBest.type==="shigoro" || peekBest.type==="arashi" || peekBest.type==="pinzoro") && Math.random() < 0.20){
+          if(typeof MP!=="undefined" && MP.active && MP.isHost) mpBroadcast({type:"fakeStart", realDice:peek, turnPos:S.turnPos, turnOrder:S.turnOrder, throwIdx:S.throwIdx});
+          runFreezeFake(peek); return;
         }
         if(saki){
           $("btn-roll").disabled = true;
@@ -3370,8 +3468,20 @@
         }
       }
       var fakeState = null;
-      function runFakePinzoro(realDice){
+      /* フリーズ演出の視覚効果をすべて解除する (退出時クリーンアップからも呼ばれる) */
+      function cleanupFakeFx(){
+        document.body.classList.remove("frozen-freeze");
+        document.body.classList.remove("freeze-shake");
+        var dk = $("puchun-dark"); if(dk) dk.classList.remove("go","hold");
+        var rbw = $("freeze-rainbow"); if(rbw) rbw.classList.remove("go");
+      }
+      /* フリーズ演出: 偽の目で「目なし」表示 (約1.6秒) → 画面フリーズ (暗転＋静止)
+         → 専用SE＋画面シェイク＋虹イルミネーション＋虹フラッシュで本物の目を明かし、
+         通常の除外選択へ戻る。内部の目・判定は本物で確定済み。演出中は操作ロック、
+         フェーズ管理で二重進行を防止し、全タイマーを fakeState に集約して退出時に破棄できる。 */
+      function runFreezeFake(realDice){
         var p = currentPlayer();
+        var turnIdx = S.turnOrder[S.turnPos];
         S.rolling = true;
         $("btn-roll").disabled = true;
         $("btn-exclude-confirm").style.display = "none";
@@ -3379,7 +3489,7 @@
         S.currentDice = realDice.slice();
         $("turn-sub").textContent = (S.throwIdx+1)+"投目 / 最大3投";
         playRollSound();
-        // fake weak dice: every exclusion judges "none", so it looks like a dud throw
+        // fake dice: どの1個を外しても必ず「目なし」になる組み合わせ
         var fakeDice = [2,3,4,6];
         for(var s=fakeDice.length-1;s>0;s--){ var j=rnd(s+1), tmp=fakeDice[s]; fakeDice[s]=fakeDice[j]; fakeDice[j]=tmp; }
         var area = $("dice-area");
@@ -3393,44 +3503,67 @@
         }
         $("dice-hint").textContent = "コロコロコロ…🎲";
         var iv = setInterval(function(){ dieEls.forEach(function(dd){ dd.innerHTML = pipsHTML(rollDie()); }); }, 110);
-        fakeState = { phase:"rolling", timers:[] };
+        fakeState = { phase:"rolling", timers:[], iv:iv };
+        var goFreeze = function(){
+          if(!fakeState || fakeState.phase!=="wait") return;
+          fakeState.phase = "freeze";
+          area.removeEventListener("click", goFreeze);
+          // フリーズ: 暗転＋静止
+          document.body.classList.add("frozen-freeze");
+          var dk = $("puchun-dark"); if(dk){ dk.classList.remove("go"); dk.classList.add("hold"); }
+          playFreezeSE();
+          if(navigator.vibrate) navigator.vibrate([70,40,70]);
+          // SE中盤 (1.15s): 虹イルミネーション＋画面シェイク開始
+          var tShake = setTimeout(function(){
+            if(!fakeState || fakeState.phase!=="freeze") return;
+            var rbw = $("freeze-rainbow"); if(rbw){ rbw.classList.remove("go"); void rbw.offsetWidth; rbw.classList.add("go"); }
+            document.body.classList.add("freeze-shake");
+          }, 1150);
+          fakeState.timers.push(tShake);
+          // SEのインパクト (3.34s) に合わせて本物の目を明かす
+          var tReveal = setTimeout(function(){
+            if(!fakeState || fakeState.phase!=="freeze") return;
+            fakeState.phase = "reveal";
+            document.body.classList.remove("frozen-freeze");
+            var dk2 = $("puchun-dark"); if(dk2) dk2.classList.remove("hold");
+            document.body.classList.remove("freeze-shake"); void document.body.offsetWidth; document.body.classList.add("freeze-shake");
+            dieEls.forEach(function(dd){ dd.classList.remove("fake-die"); dd.classList.remove("pop-in"); void dd.offsetWidth; dd.classList.add("pop-in"); });
+            applyDiceFaces(dieEls, S.currentDice, turnIdx);
+            // 虹フラッシュ (5色を順に点火)
+            var cols = ["#ff5d5d","#ffb800","#2fd6a3","#38b6ff","#c77dff"];
+            cols.forEach(function(c, ci){
+              var tf = setTimeout(function(){ sakiFlash(c); }, ci*110);
+              if(fakeState) fakeState.timers.push(tf);
+            });
+            flashFX();
+            confettiBurst(26);
+            if(navigator.vibrate) navigator.vibrate([160,60,160,60,400]);
+            var br = bestResOf(S.currentDice);
+            logLine("　⚡ フリーズ解除！実は <b>"+br.label+"</b> の目でした！");
+            $("dice-hint").innerHTML = "⚡ フリーズ解除！実は <strong>"+br.label+"</strong> だった！";
+            var tDone = setTimeout(function(){
+              var rbw2 = $("freeze-rainbow"); if(rbw2) rbw2.classList.remove("go");
+              document.body.classList.remove("freeze-shake");
+              fakeState = null;
+              S.rolling = false;
+              renderSkinNote();
+              afterRollStops();
+            }, 800);
+            if(fakeState) fakeState.timers.push(tDone);
+          }, 3340);
+          fakeState.timers.push(tReveal);
+        };
+        fakeState.goFreeze = goFreeze;
         var t1 = setTimeout(function(){
           clearInterval(iv);
+          if(!fakeState || fakeState.phase!=="rolling") return;
           dieEls.forEach(function(dd, i2){ dd.classList.remove("rolling"); dd.classList.add("pop-in"); dd.innerHTML = pipsHTML(fakeDice[i2]); });
-          $("dice-hint").innerHTML = fakeDice.join("・") + " …あれ？ なんか弱い目…？";
-          logLine("<b>"+p.name+"</b> "+(S.throwIdx+1)+"投目："+fakeDice.join("・")+" …？");
-          if(!fakeState) return;
+          $("dice-hint").innerHTML = fakeDice.join("・") + " → <strong>目なし…</strong>";
+          logLine("<b>"+p.name+"</b> "+(S.throwIdx+1)+"投目："+fakeDice.join("・")+" …目なし？");
           fakeState.phase = "wait";
-          // show the fake result for ~3 seconds (tap the dice to skip ahead)
-          var goFreeze = function(){
-            if(!fakeState || fakeState.phase!=="wait") return;
-            fakeState.phase = "freeze";
-            area.removeEventListener("click", goFreeze);
-            document.body.classList.add("frozen-freeze");
-            var dk = $("puchun-dark"); if(dk){ dk.classList.remove("go"); void dk.offsetWidth; dk.classList.add("go"); }
-            playPuchun();
-            if(navigator.vibrate) navigator.vibrate([90,40,90,40,260]);
-            var t3 = setTimeout(function(){
-              document.body.classList.remove("frozen-freeze");
-              // reveal the real pinzoro dice
-              dieEls.forEach(function(dd, i3){ dd.classList.remove("fake-die"); dd.innerHTML = pipsHTML(S.currentDice[i3]); dd.classList.remove("pop-in"); void dd.offsetWidth; dd.classList.add("pop-in"); });
-              sakiFlash("#ff6b9d"); setTimeout(function(){ sakiFlash("#ffe066"); }, 240);
-              confettiBurst(30);
-              if(navigator.vibrate) navigator.vibrate([160,60,160,60,400]);
-              logLine("　⚡ フリーズ解除！実は <b>ピンゾロ</b> の目でした！");
-              var info = { idx:S.turnOrder[S.turnPos], res:{type:"pinzoro", mult:5, score:600, label:"👑 ピンゾロ！"} };
-              showCutin(info, function(){
-                fakeState = null;
-                S.rolling = false;
-                renderSkinNote();
-                afterRollStops();
-              }, { forceRainbow:true, title:p.name+" のサイコロが…！", text:"👑 実はピンゾロでした！", sub:"ぷちゅん…と止まったのは、伝説の目の予兆だった！", hold:2400 });
-            }, 1000);
-            if(fakeState) fakeState.timers.push(t3);
-          };
-          fakeState.goFreeze = goFreeze;
+          // 偽の「目なし」を約1.6秒見せる (ダイスタップでフリーズへ早送り可)
           area.addEventListener("click", goFreeze);
-          var t2 = setTimeout(goFreeze, 3000);
+          var t2 = setTimeout(goFreeze, 1600);
           fakeState.timers.push(t2);
         }, 700);
         fakeState.timers.push(t1);
@@ -4192,7 +4325,7 @@
         if(data.type==="saki"){ showCutin({idx:data.info.idx, res:data.info.res, mode:data.info.mode, sakiKind:data.info.sakiKind}, function(){}, {sakiKind:data.info.sakiKind}); return; }
         if(data.type==="fakeStart"){
           S.turnOrder=data.turnOrder; S.turnPos=data.turnPos; S.throwIdx=data.throwIdx||0;
-          runFakePinzoro(data.realDice); return;
+          runFreezeFake(data.realDice); return;
         }
         if(data.type==="diceRoll"){
           S.turnOrder=data.turnOrder; S.turnPos=data.turnPos; S.throwIdx=data.throwIdx||0;
