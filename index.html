@@ -560,7 +560,7 @@
           <button class="btn sky grow" id="btn-saki-test-red">⚡ 先バレ テスト再生（赤／ランダム）</button>
           <button class="btn sky grow" id="btn-saki-test-ex">👑 先バレ テスト再生（EX）</button>
         </div>
-        <p class="hint">先バレの音とフラッシュがこの端末でちゃんと出るか、ここで確認できます。赤／ランダムはセブフラ風（約7秒）、EXは重低音ドロップ＋上昇アルペジオの強化版（約7秒）です。</p>
+        <p class="hint">先バレの音とフラッシュがこの端末でちゃんと出るか、ここで確認できます。赤／ランダム／EXはすべて同じ音で、重低音ドロップ＋上昇アルペジオの強化版（約7秒）です。</p>
         <label>セーブデータ</label>
         <p class="hint">ガチャでゲットしたキャラ／ダイス・重複数・装備・チケットと、<b style="color:#ffdf7e;">先バレ設定（ON/OFF・赤/EX/ランダム）</b>は、<b style="color:#ffdf7e;">プレイヤー名ごとにこの端末へ自動保存</b>されます。名前を変えると、その名前の記録に切り替わります。</p>
         <button class="btn big ghost" id="btn-reset-save">🗑️ 今の名前のセーブをリセット</button>
@@ -1979,9 +1979,7 @@
         }catch(e){}
       }
       /* ===== 先バレSE (外部ファイルなし・Web Audio合成のみ) =====
-         playSakiRed: セブフラ風・約7秒。ライザー160→2600Hz(24Hzトレモロ)＋サブ95→42Hz、
-           1.0秒インパクト、Cメジャー上昇アルペジオ4ラウンド加速、クライマックス全重ね。
-           マスターは sakiMakeBus (ソフトクリップ WaveShaper + コンプレッサ) 経由。
+         playSakiRed: playSakiEx へ委譲。赤／ランダム／EX／ピンゾロ虹バレはすべて同じSEに統一 (ユーザー指定)。
          playSakiEx: 「先バレSE EX 7秒」サンプルの構成・約7秒。ライザー約1.15秒
            (ノコギリ160→3200Hz＋矩形320→4800Hz＋サブ95→42Hz＋インフラ層)→インパクト
            (サブ70→34Hz＋58→28Hz二重ドロップ)→上昇アルペジオ9音×5ラウンド加速
@@ -2011,95 +2009,8 @@
         return (m==="ex") ? "ex" : "red";
       }
       function playSakiRed(){
-        var ac = audio(); if(!ac) return;
-        try{
-          var bus = sakiMakeBus(ac);
-          var now = ac.currentTime;
-          // --- ライザー 160→2600Hz (24Hzトレモロ) + サブ 95→42Hz (0〜1.0s) ---
-          try{
-            var ro = ac.createOscillator(), rg = ac.createGain(), lfo = ac.createOscillator(), lg = ac.createGain();
-            ro.type="sawtooth";
-            ro.frequency.setValueAtTime(160, now);
-            ro.frequency.exponentialRampToValueAtTime(2600, now+1.0);
-            rg.gain.setValueAtTime(0.055, now);
-            rg.gain.exponentialRampToValueAtTime(0.085, now+0.9);
-            rg.gain.exponentialRampToValueAtTime(0.001, now+1.02);
-            lfo.type="sine"; lfo.frequency.value=24; lg.gain.value=0.032;
-            lfo.connect(lg); lg.connect(rg.gain);
-            var rf = ac.createBiquadFilter(); rf.type="lowpass"; rf.frequency.value=5200;
-            ro.connect(rf); rf.connect(rg); rg.connect(bus);
-            ro.start(now); ro.stop(now+1.05); lfo.start(now); lfo.stop(now+1.05);
-          }catch(e){}
-          try{
-            var so = ac.createOscillator(), sg = ac.createGain();
-            so.type="sine";
-            so.frequency.setValueAtTime(95, now);
-            so.frequency.exponentialRampToValueAtTime(42, now+1.0);
-            sg.gain.setValueAtTime(0.16, now);
-            sg.gain.setValueAtTime(0.16, now+0.85);
-            sg.gain.exponentialRampToValueAtTime(0.001, now+1.05);
-            so.connect(sg); sg.connect(bus); so.start(now); so.stop(now+1.08);
-          }catch(e){}
-          sakiNoise(ac, 0, 1.0, 300, 5200, 0.07, bus);
-          // --- 1.0秒インパクト (70→34Hz + 高域ノイズ) ---
-          try{
-            var io = ac.createOscillator(), ig = ac.createGain();
-            io.type="sine";
-            io.frequency.setValueAtTime(70, now+1.0);
-            io.frequency.exponentialRampToValueAtTime(34, now+1.55);
-            ig.gain.setValueAtTime(0.34, now+1.0);
-            ig.gain.exponentialRampToValueAtTime(0.001, now+1.65);
-            io.connect(ig); ig.connect(bus); io.start(now+1.0); io.stop(now+1.7);
-          }catch(e){}
-          sakiKick(ac, 1.0, 0.26, bus);
-          sakiNoise(ac, 1.0, 0.5, 5200, 7800, 0.12, bus);
-          sakiNoise(ac, 1.0, 0.35, 900, 260, 0.10, bus);
-          // --- Cメジャー上昇アルペジオ 4ラウンド加速 ---
-          var scale=[523,659,784,1046,1318,1568,2093];
-          var steps=[0.125,0.105,0.088,0.072];
-          var at = 1.18;
-          for(var r=0;r<4;r++){
-            for(var i=0;i<scale.length;i++){
-              var f = scale[i], tt = at + i*steps[r];
-              var pan = (i%2===0) ? -0.65 : 0.65;
-              if(r===3) pan = (i%2===0) ? -0.8 : 0.8;
-              sakiTonePan(ac, bus, tt, f, 0.16, "square", 0.052, pan, null);
-              sakiTonePan(ac, bus, tt, f*2, 0.13, "triangle", 0.030, -pan, null);
-              sakiTonePan(ac, bus, tt, f/2, 0.15, "sine", 0.042, 0, null);
-            }
-            at += scale.length*steps[r] + 0.06;
-          }
-          var climax = at + 0.08; // ≒3.99s
-          // --- クライマックス: コード全重ね 523〜3136Hz + サブ 55→30Hz ---
-          var chord=[523,659,784,1046,1318,1568,2093,2618,3136];
-          chord.forEach(function(f,ix){
-            sakiTonePan(ac, bus, climax, f, 1.9, "triangle", 0.062, (ix%2? 0.35:-0.35), f*1.005);
-            sakiTonePan(ac, bus, climax+0.14, f, 1.15, "square", 0.020, (ix%2? -0.3:0.3), null);
-          });
-          try{
-            var co = ac.createOscillator(), cg = ac.createGain();
-            co.type="sine";
-            co.frequency.setValueAtTime(55, now+climax);
-            co.frequency.exponentialRampToValueAtTime(30, now+climax+1.15);
-            cg.gain.setValueAtTime(0.32, now+climax);
-            cg.gain.exponentialRampToValueAtTime(0.001, now+climax+1.5);
-            co.connect(cg); cg.connect(bus); co.start(now+climax); co.stop(now+climax+1.55);
-          }catch(e){}
-          sakiKick(ac, climax, 0.24, bus);
-          sakiNoise(ac, climax, 1.1, 700, 6400, 0.10, bus);
-          // キラキラ 2093〜4186Hz
-          var spark=[2093,2637,3136,4186,3136,4186];
-          for(var s=0;s<14;s++){
-            var sf = spark[s%spark.length];
-            sakiTonePan(ac, bus, climax+0.28+s*0.11, sf, 0.14, "sine", 0.042, (s%2? 0.6:-0.6), sf*1.15);
-          }
-          // 余韻ピン 4186Hz (〜7.0s)
-          sakiTonePan(ac, bus, 6.25, 4186, 0.75, "sine", 0.05, 0, 4186*1.02);
-          sakiTonePan(ac, bus, 6.25, 2093, 0.7, "triangle", 0.022, 0, null);
-        }catch(e){
-          var notes=[523,659,784,1046,1318,1568,2093];
-          for(var i2=0;i2<notes.length;i2++) blip(notes[i2], i2*0.09, 0.2, "square", 0.05);
-        }
+        // 赤／ランダムもEXと同じSEに統一 (ユーザー指定)。同一スケジュール・同一バスを保証するため playSakiEx へ委譲する。
+        playSakiEx();
       }
       function sakiMakeBusEx(ac){
         // EX専用マスター: 強めのソフトクリップ (ドライブ約1.9でWaveShaperへ叩き込む) + 正規化バス
@@ -2561,7 +2472,7 @@
         $("settings-modal").classList.remove("show");
         var testIdx = (S.players.length && S.myIdx>=0 && S.myIdx<S.players.length) ? S.myIdx : 0;
         showCutin({ idx:testIdx, res:{type:"shigoro", mult:2, score:400, label:"🌈 シゴロ！"}, sakiKind:"red" }, function(){}, {
-          sakiKind:"red", title:"先バレ テスト再生（赤／ランダム）", text:"⚡ 先バレ ⚡", sub:"赤／ランダムのSE（セブフラ風・約7秒）が出ればOKです", hold:2600
+          sakiKind:"red", title:"先バレ テスト再生（赤／ランダム）", text:"⚡ 先バレ ⚡", sub:"赤／ランダムのSE（EXと同じ重低音ドロップ＋上昇アルペジオ強化版・約7秒）が出ればOKです", hold:2600
         });
       });
       $("btn-saki-test-ex").addEventListener("click", function(){
