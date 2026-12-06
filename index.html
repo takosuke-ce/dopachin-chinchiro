@@ -338,7 +338,7 @@
           <div class="parade"><span class="pixel-wrap" data-pix="slime"></span><span class="pixel-wrap" data-pix="tamada"></span><span class="pixel-wrap hero-dragon" data-pix="dragon_red"></span><span class="pixel-wrap" data-pix="aoi"></span><span class="pixel-wrap" data-pix="zelda"></span></div>
         </div>
         <div class="row center" style="margin-bottom:6px;">
-          <span class="ticket-badge">🎟️ ガチャチケット × <span id="title-tickets">3</span></span>
+          <span class="ticket-badge">🎟️ ガチャチケット × <span id="title-tickets">20</span></span>
         </div>
         <div class="menu">
           <button class="btn big cta" id="btn-to-setup">ぼうけんに でる（ソロ対戦）</button>
@@ -428,13 +428,18 @@
         <div class="card">
           <h2 class="sec">✨ ガチャ＆カスタム</h2>
           <div class="row" style="justify-content:space-between;">
-            <span class="ticket-badge">🎟️ チケット × <span id="gacha-tickets">3</span></span>
+            <span class="ticket-badge">🎟️ チケット × <span id="gacha-tickets">20</span></span>
             <span class="hint">1回1枚</span>
           </div>
           <div class="row" style="margin-top:14px;">
             <button class="btn grow cta" id="btn-gacha-char">⚔️ なかまガチャ</button>
             <button class="btn sky grow" id="btn-gacha-dice">🎲 ダイスガチャ</button>
           </div>
+          <div class="row" style="margin-top:10px;">
+            <button class="btn grow" id="btn-gacha10-char">⚔️ なかま10連ガチャ</button>
+            <button class="btn sky grow" id="btn-gacha10-dice">🎲 ダイス10連ガチャ</button>
+          </div>
+          <p class="hint" id="gacha10-note" style="margin-top:6px;"></p>
           <p class="hint" style="margin-top:10px;">SRは金／青、URは虹色のキラキラオーラ付き！同じキャラ／ダイスが<b style="color:#ffdf7e;">5個以上かぶる</b>と、ふちが虹色にキラキラ光る特別枠になります（×5表示付き）。対戦でプラス1000枚ごとにチケット+1枚もらえます。</p>
         </div>
         <div class="card">
@@ -494,7 +499,7 @@
               <button class="btn sky" id="btn-bet-apply" type="button">反映</button>
             </div>
             <p class="hint bf-msg" id="bet-form-msg"></p>
-            <label for="inp-borrow-amount">借金金額を入力して指定（100枚単位）</label>
+            <label for="inp-borrow-amount">借金金額を入力して指定（100枚単位・1ラウンド合計1000枚まで）</label>
             <div class="bf-inp">
               <input type="number" id="inp-borrow-amount" min="100" step="100" inputmode="numeric" placeholder="例：500" />
               <button class="btn sky" id="btn-borrow-apply" type="button">借りる</button>
@@ -606,7 +611,7 @@
     <div class="overlay" id="reset-confirm" style="background:rgba(2,4,10,.85); z-index:96;">
       <div class="modal-card" style="text-align:center;">
         <h2 class="sec">🗑️ セーブをリセットしますか？</h2>
-        <p class="hint" style="color:var(--ink);">今のプレイヤー名の記録（所持キャラ／ダイス・重複数・装備・チケット）を消して、初期状態（スライム＋ノーマルダイスのみ、チケット3枚）に戻します。他の名前の記録は消えません。</p>
+        <p class="hint" style="color:var(--ink);">今のプレイヤー名の記録（所持キャラ／ダイス・重複数・装備・チケット）を消して、初期状態（スライム＋ノーマルダイスのみ、チケット20枚）に戻します。他の名前の記録は消えません。</p>
         <button class="btn big" id="btn-reset-yes" style="margin-top:8px;">リセットする</button>
         <button class="btn big ghost" id="btn-reset-no" style="margin-top:10px;">やめる</button>
       </div>
@@ -690,7 +695,7 @@
           <tr><td>💀 強制ヒフミ</td><td>4個の目が 1・2・3 ＋ 4/5/6 のとき、どれを外してもヒフミ</td><td>2倍払い</td></tr>
         </table>
         <p class="hint" style="color:var(--ink); margin-top:10px;">
-          💩 借金：支払いでチップが足りないと自動で借金して続行できます。借金100枚ごとに💩が1つ付きます（ギャグです）。勝ってチップが入ると借金は自動で返済されます。
+          💩 借金：支払いでチップが足りないと自動で借金して続行できます。借金100枚ごとに💩が1つ付きます（ギャグです）。勝ってチップが入ると借金は自動で返済されます。ベット画面で自分から借りる場合は、1ラウンド合計1000枚までです。
         </p>
         <p class="hint" style="color:var(--ink); margin-top:10px;">
           💦 <strong>しょんべん</strong>：どのスローでも<strong>5%</strong>の確率でダイスがお椀の外へ飛び出し、無条件で負け（一番弱い扱い・精算は1倍）。親も子も両方しょんべんの時は<strong>親の勝ち</strong>です。
@@ -707,7 +712,7 @@
           ⚾格闘家きょうた「フルスイング」：指定した相手の除外ダイスを、相手に一番不利な目で強制指定する。<br/>
           💻天才ハッカーとく「ハッキング！！」：指定した相手のしょんべん率がそのラウンド50%になる。<br/>
           😶ショート遅刻erたまだ「寝坊の言い訳」：ベット時間切れで自動発動し、そのラウンドの負け支払いが半額。<br/>
-          👉独裁者キム「絶対命令『おれわるないもん』」：偶数か奇数を指定し、相手の確定3目に指定の偶奇が1つも無ければ目なしにする。<br/>
+          👉独裁者キム「絶対命令『おれわるないもん』」：偶数か奇数を指定し、相手の除外後に残った3つの目に指定の偶奇が1つでも含まれていれば目なしにする。<br/>
           💎メタルスライム「メタルボディ＆逃走」：負け支払いが常に半分。さらに相手の役がピンゾロ以外なら50%で逃走して支払い0。<br/>
           🐉レッドドラゴン「紅蓮のブレス」：シゴロかアラシで勝つと倍率+1。<br/>
           🐲ブルードラゴン「絶対零度の咆哮」：自分が親の時、子全員の倍率-1。ただし自分が負けると支払い1.5倍。<br/>
@@ -771,7 +776,7 @@
         kyouta:{ name:"フルスイング", kind:"declare", desc:"相手のダイス一つを強制的に排除できる（相手に一番不利な除外を強制指定する）。" },
         toku:{ name:"ハッキング！！", kind:"declare", desc:"発動したラウンド、指定した相手一人がしょんべんする可能性が50%になる。" },
         tamada_short:{ name:"寝坊の言い訳", kind:"auto", desc:"ベット額を決めず時間切れになった時「今起きた！」と発動し、そのラウンドの負け支払いが半額になる。" },
-        kim:{ name:"絶対命令「おれわるないもん」", kind:"declare", desc:"偶数か奇数を指定する。相手の確定した3つの出目に、指定した偶数・奇数が含まれていなければ目なしとする。" },
+        kim:{ name:"絶対命令「おれわるないもん」", kind:"declare", desc:"偶数か奇数を指定する。相手の除外後に残った3つの出目に、指定した偶数・奇数が1つでも含まれていれば目なしとする。" },
         metal_slime:{ name:"メタルボディ＆逃走", kind:"passiveAlways", desc:"負けた時の支払いが常に半分になる。ただしピンゾロ以外の役で負けると50%の確率で精算から逃走（支払い0）する。" },
         dragon_red:{ name:"紅蓮のブレス", kind:"passive", desc:"アラシ（ゾロ目）またはシゴロで勝った時、倍率が+1倍される。" },
         dragon_blue:{ name:"絶対零度の咆哮", kind:"declare", desc:"自分が親の時、子全員の倍率を-1する。ただし負けた場合はチップを1.5倍支払わなければならない。" },
@@ -1693,7 +1698,7 @@
 
       /* ================= STATE ================= */
       var S = {
-        tickets: 3,
+        tickets: 20,
         /* 初プレイ時の初期所持：キャラはスライムのみ、ダイスはノーマル（white）のみ。
            既存セーブがある名前では loadPlayerSave() がそちらを優先して読み込む。 */
         ownedChars: ["slime"],
@@ -1711,7 +1716,7 @@
         betAmount: 100, betTimer: null, myStartNet: 1000, myIdx: 0,
         betLocked: false, playLock: false, betWatchdog: null, betPhaseSeq: 0, turnWatchdog: null,
         /* --- skills / shonben --- */
-        skillUsedLap: {}, skillUsedMatch: {}, roundSkills: null, resultDice: {}, resultThrow: {},
+        skillUsedLap: {}, skillUsedMatch: {}, roundSkills: null, resultDice: {}, resultThrow: {}, roundBorrowed: {},
         roundSnapshot: null, settleFx: {}, settleTriggers: [], keepDie: null, pickMode: null,
         currentShonben: false, betTimedOut: false, declareSel: { target:-1, parity:"even" },
         declareAnswers: {}, declareDone: false, cutinSeq: 0, cutinCur: null,
@@ -1725,6 +1730,19 @@
       }
       function writeAllSaves(all){
         try{ localStorage.setItem(SAVE_KEY, JSON.stringify(all)); }catch(e){}
+      }
+      /* 一回限りのデータリセット（2026-12-06改定）：この改定版の初回起動時に限り、
+         全プロフィールの保存データと最終プロフィールキーを消去し、全員が同じ
+         スタートライン（スライム＋ノーマルダイス＋チケット20枚）から始める。
+         完了フラグを記録するので二度と再発しない。無関係なキーは保持する。 */
+      var RESET_FLAG_KEY = "dopachin_reset_20261206_v43";
+      function applyOneTimeDataReset(){
+        try{
+          if(localStorage.getItem(RESET_FLAG_KEY)) return;
+          localStorage.removeItem(SAVE_KEY);
+          localStorage.removeItem(LAST_PLAYER_KEY);
+          localStorage.setItem(RESET_FLAG_KEY, "1");
+        }catch(e){}
       }
       function saveCurrentPlayer(){
         if(!S.playerName) return;
@@ -1741,7 +1759,7 @@
         try{ localStorage.setItem(LAST_PLAYER_KEY, S.playerName); }catch(e){}
       }
       function resetCollectionToInitial(){
-        S.tickets = 3;
+        S.tickets = 20;
         S.ownedChars = ["slime"]; S.ownedDice = ["white"];
         S.charCounts = { slime:1 }; S.diceCounts = { white:1 };
         S.myChar = "slime"; S.myDice = "white";
@@ -2441,6 +2459,14 @@
       function refreshTickets(){
         $("title-tickets").textContent = S.tickets;
         $("gacha-tickets").textContent = S.tickets;
+        updateGacha10Buttons();
+      }
+      /* 10連ガチャボタン：チケット10枚未満では無効化し、理由を表示する */
+      function updateGacha10Buttons(){
+        var dis = S.tickets < 10;
+        ["btn-gacha10-char","btn-gacha10-dice"].forEach(function(id){ var b=$(id); if(b) b.disabled = dis; });
+        var note = $("gacha10-note");
+        if(note) note.textContent = dis ? "10連ガチャはチケット10枚で引けます（現在 "+S.tickets+"枚のため、あと "+(10-S.tickets)+"枚必要です）。" : "10連ガチャ：チケット10枚で10回まとめて引けます（排出率・かぶり処理は単発と同じ）。";
       }
       function segWire(id, cb){
         var el = $(id);
@@ -2598,6 +2624,40 @@
       }
       $("btn-gacha-char").addEventListener("click", function(){ gacha(CHARS); });
       $("btn-gacha-dice").addEventListener("click", function(){ gacha(DICE_SKINS); });
+      /* 10連ガチャ：チケット10枚消費。排出率・ダブり処理は単発と同一で、結果を一覧表示する */
+      function gacha10(pool){
+        if(gachaBusy) return;
+        if(S.tickets<10){ alertInPage("10連ガチャにはチケット10枚が必要です（現在 "+S.tickets+"枚）。対戦でプラス1000枚ごとに1枚もらえます。"); return; }
+        var isChar = (pool===CHARS);
+        S.tickets -= 10;
+        var owned = isChar ? S.ownedChars : S.ownedDice;
+        var counts = isChar ? S.charCounts : S.diceCounts;
+        var results = [];
+        for(var n=0;n<10;n++){
+          var rar = rarityRoll();
+          var cands = pool.filter(function(x){ return x.rar===rar; });
+          if(!cands.length) cands = pool;
+          var item = cands[rnd(cands.length)];
+          counts[item.id] = (counts[item.id]||0) + 1;
+          var isNew = owned.indexOf(item.id)<0; if(isNew) owned.push(item.id);
+          results.push({ item:item, rar:rar, isNew:isNew, dupN:counts[item.id] });
+        }
+        refreshTickets(); saveCurrentPlayer(); renderGacha();
+        $("gr-rar").innerHTML = "🎟️ 10連ガチャ結果（"+(isChar?"なかま":"ダイス")+"）";
+        var gp=$("gr-pixel");
+        gp.classList.remove("dup-sparkle","frame-N","frame-R","frame-SR","frame-UR");
+        gp.innerHTML = "<span style='font-size:3.2rem;'>"+(isChar?"🔮":"🎲")+"</span>"; gp.style.display="flex";
+        $("gr-name").textContent = "10連の結果はこちら！";
+        $("gr-desc").innerHTML = results.map(function(r, i){
+          return (i+1)+". <span class='rar-"+r.rar+"'>★ "+r.rar+" ★</span> "+escHtml(r.item.name) + (r.isNew ? "　NEW！" : "　（かぶり ×"+r.dupN+"）") + (r.dupN>=5 ? " ✨キラキラ枠" : "");
+        }).join("<br/>");
+        var gr=$("gacha-result"); gr.style.background="rgba(16,20,60,.94)"; gr.classList.add("show");
+        if(results.some(function(r){ return r.rar==="UR"||r.rar==="SR"; })){ playBigFanfare(); flashFX(); confettiBurst(28); }
+        else { playWinSound(); confettiBurst(10); }
+        if(navigator.vibrate) navigator.vibrate(160);
+      }
+      $("btn-gacha10-char").addEventListener("click", function(){ gacha10(CHARS); });
+      $("btn-gacha10-dice").addEventListener("click", function(){ gacha10(DICE_SKINS); });
       $("btn-gr-close").addEventListener("click", function(){ $("gacha-result").classList.remove("show"); });
 
       function pipsHTML(v){
@@ -2670,6 +2730,7 @@
         S.betTimedOut = false; S.timeleapArmed = false;
         // スキル：ラウンドごとの効果と巻き戻し用スナップショットを初期化
         S.roundSkills = freshRoundSkills();
+        S.roundBorrowed = {}; // 任意借金のラウンド累計（1ラウンド1000枚まで）をリセット
         S.resultDice = {}; S.resultThrow = {}; S.settleFx = {}; S.settleTriggers = [];
         S.zombieDeclined = {}; S.keepDie = null; S.pickMode = null; S.lastThrowNone = false; S.currentShonben = false;
         S.roundSnapshot = S.players.map(function(p){ return {chips:p.chips, debt:p.debt}; });
@@ -3371,13 +3432,33 @@
         m.textContent = msg || "";
         m.classList.toggle("err", !!isErr);
       }
+      /* 任意の借金は1ラウンド合計1000枚まで。100枚単位に切り捨てて累計管理し、
+         実際に借りられた額を返す（上限到達で0）。チップ0時の強制借金+100や
+         支払い時の自動借金はこのヘルパーを通さず従来通り。 */
+      var BORROW_LIMIT_PER_ROUND = 1000;
+      function borrowChips(p, amount){
+        if(!p) return 0;
+        var amt = Math.floor((parseInt(amount,10)||0)/100)*100;
+        if(!(amt>0)) return 0;
+        if(!S.roundBorrowed) S.roundBorrowed = {};
+        var idx = S.players.indexOf(p);
+        var used = S.roundBorrowed[idx]||0;
+        var room = BORROW_LIMIT_PER_ROUND - used;
+        if(room<=0) return 0;
+        if(amt>room) amt = room;
+        S.roundBorrowed[idx] = used + amt;
+        p.debt += amt; p.chips += amt;
+        return amt;
+      }
       function applyBorrow(amount){
-        if(typeof MP!=="undefined" && MP.active && !MP.isHost){ mpSend({type:"borrow", amount:amount}); if(navigator.vibrate) navigator.vibrate(60); return; }
+        if(typeof MP!=="undefined" && MP.active && !MP.isHost){ mpSend({type:"borrow", amount:amount}); if(navigator.vibrate) navigator.vibrate(60); return -1; }
         var me = S.players[S.myIdx];
-        me.debt += amount; me.chips += amount;
+        var got = borrowChips(me, amount);
+        if(got<=0){ betFormMsg("borrow-form-msg", "借金は1ラウンド合計"+BORROW_LIMIT_PER_ROUND+"枚までです。今ラウンドは上限に達しています。", true); return 0; }
         updateBetUI();
         if(typeof MP!=="undefined" && MP.active && MP.isHost) mpBroadcast({type:"betUpdate", bets:S.bets, players:mpPlayersWire()});
         if(navigator.vibrate) navigator.vibrate(60);
+        return got;
       }
       $("btn-bet-apply").addEventListener("click", function(){
         var me = S.players[S.myIdx]; if(!me) return;
@@ -3394,8 +3475,10 @@
         var v = parseInt($("inp-borrow-amount").value, 10);
         if(isNaN(v)){ betFormMsg("borrow-form-msg", "借金金額を入力してください。", true); return; }
         if(v<=0 || v%100!==0){ betFormMsg("borrow-form-msg", "借金金額は100枚単位の正の数で入力してください。", true); return; }
-        applyBorrow(v);
-        betFormMsg("borrow-form-msg", v+"枚 借金しました。", false);
+        var got = applyBorrow(v);
+        if(got===0){ $("inp-borrow-amount").value = ""; return; } // 上限メッセージは applyBorrow が表示済み
+        if(got>0 && got<v) betFormMsg("borrow-form-msg", "借金は1ラウンド合計"+BORROW_LIMIT_PER_ROUND+"枚まで。今ラウンドの上限のため "+got+"枚 だけ借金しました。", false);
+        else betFormMsg("borrow-form-msg", v+"枚 借金しました。", false);
         $("inp-borrow-amount").value = "";
       });
       $("btn-borrow").addEventListener("click", function(){ applyBorrow(100); });
@@ -3883,12 +3966,12 @@
       function finishTurn(r, rest){
         var p = currentPlayer();
         var turnIdx = S.turnOrder[S.turnPos];
-        // 独裁者キム「絶対命令」：相手の確定3目に指定の偶奇が無ければ目なし化
+        // 独裁者キム「絶対命令」：相手の除外後に残った3目に指定の偶奇が1つでも含まれれば目なし化
         if(rest && S.roundSkills && S.roundSkills.kim && S.roundSkills.kim.by!==turnIdx && r.type!=="shonben"){
           var parity = S.roundSkills.kim.parity;
           var has = rest.some(function(v){ return parity==="even" ? v%2===0 : v%2===1; });
-          if(!has){
-            logLine("　👉 絶対命令「おれわるないもん」！"+escHtml(p.name)+" の目に"+(parity==="even"?"偶数":"奇数")+"が無い → 目なし化！");
+          if(has){
+            logLine("　👉 絶対命令「おれわるないもん」！"+escHtml(p.name)+" の残り3目に"+(parity==="even"?"偶数":"奇数")+"が含まれている → 目なし化！");
             r = {type:"menashi", mult:1, score:100, label:"🍃 目なし（絶対命令）"};
             rest = rest.slice();
           }
@@ -4063,12 +4146,14 @@
         renderStandings($("final-standings"));
         var me = S.players[S.myIdx];
         var profit = net(me) - S.myStartNet;
-        var earned = Math.floor(Math.max(0, profit)/1000);
+        var rawEarned = Math.floor(Math.max(0, profit)/1000);
+        var earned = Math.min(10, rawEarned); // 1回の勝利で獲得できるチケットは10枚まで
+        var ticketCapped = rawEarned > earned;
         if(earned>0){ S.tickets += earned; refreshTickets(); saveCurrentPlayer(); }
         var rank = S.players.map(function(p){ return net(p); }).sort(function(a,b){return b-a;}).indexOf(net(me)) + 1;
         $("final-title").textContent = rank===1 ? "🎉 優勝！おめでとう！" : "対戦終了！ "+rank+"位でした";
         $("final-ticket").innerHTML = "あなたの収支：<strong>"+(profit>=0?"+":"")+profit+"枚</strong>" +
-          (earned>0 ? "<br/>🎟️ ガチャチケット +"+earned+"枚 ゲット！（合計 "+S.tickets+"枚）" : "<br/><span style='font-size:.9rem;'>プラス1000枚ごとにチケット+1枚（今回は対象外）</span>");
+          (earned>0 ? "<br/>🎟️ ガチャチケット +"+earned+"枚 ゲット！（合計 "+S.tickets+"枚）"+(ticketCapped ? "<br/><span style='font-size:.9rem;'>※1回の獲得上限は10枚です</span>" : "") : "<br/><span style='font-size:.9rem;'>プラス1000枚ごとにチケット+1枚（今回は対象外）</span>");
         S.inMatch = false;
         if(typeof MP!=="undefined" && MP.active && MP.isHost) mpBroadcast({type:"final", players:mpPlayersWire(), parentIdx:S.parentIdx});
         show("scr-final");
@@ -4195,7 +4280,7 @@
         } else if(data.type==="borrow"){
           var bamt=parseInt(data.amount,10);
           if(!(bamt>0) || bamt%100!==0) bamt=100; // 借金は100枚単位のみ許可
-          var pl=S.players[idx]; pl.debt+=bamt; pl.chips+=bamt;
+          borrowChips(S.players[idx], bamt); // ホスト側も1ラウンド合計1000枚までの上限で検証
           mpBroadcast({type:"betUpdate", bets:S.bets, players:mpPlayersWire()});
         } else if(data.type==="roll"){
           if(S.turnOrder[S.turnPos]===idx && !S.rolling) doThrow();
@@ -4619,11 +4704,13 @@
       function guestRenderFinal(){
         renderStandings($("final-standings"));
         var me=S.players[S.myIdx], profit=net(me)-S.myStartNet;
-        var earned=Math.floor(Math.max(0,profit)/1000);
+        var rawEarned=Math.floor(Math.max(0,profit)/1000);
+        var earned=Math.min(10, rawEarned); // 1回の勝利で獲得できるチケットは10枚まで
+        var ticketCapped = rawEarned > earned;
         if(earned>0){ S.tickets+=earned; refreshTickets(); saveCurrentPlayer(); }
         var rank=S.players.map(function(pl){ return net(pl); }).sort(function(a,b){return b-a;}).indexOf(net(me))+1;
         $("final-title").textContent=rank===1?"🎉 優勝！おめでとう！":"対戦終了！ "+rank+"位でした";
-        $("final-ticket").innerHTML="あなたの収支：<strong>"+(profit>=0?"+":"")+profit+"枚</strong>"+(earned>0?"<br/>🎟️ ガチャチケット +"+earned+"枚 ゲット！（合計 "+S.tickets+"枚）":"<br/><span style='font-size:.9rem;'>プラス1000枚ごとにチケット+1枚（今回は対象外）</span>");
+        $("final-ticket").innerHTML="あなたの収支：<strong>"+(profit>=0?"+":"")+profit+"枚</strong>"+(earned>0?"<br/>🎟️ ガチャチケット +"+earned+"枚 ゲット！（合計 "+S.tickets+"枚）"+(ticketCapped?"<br/><span style='font-size:.9rem;'>※1回の獲得上限は10枚です</span>":""):"<br/><span style='font-size:.9rem;'>プラス1000枚ごとにチケット+1枚（今回は対象外）</span>");
         S.inMatch=false;
         show("scr-final");
         if(rank===1){ playBigFanfare(); flashFX(); confettiBurst(30); }
@@ -4650,6 +4737,7 @@
       verifyCharImgs(document);
       // button press SE for RPG feel
       document.addEventListener("click", function(e){ if(e.target.closest("button")) playClickSound(); });
+      applyOneTimeDataReset();
       initPlayerSave();
       refreshTickets();
       syncSakiSegs();
