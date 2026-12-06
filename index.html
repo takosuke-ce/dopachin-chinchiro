@@ -58,8 +58,8 @@
       .seg button.on{ background:linear-gradient(180deg,#3f8cff,#1450b4); color:#fff; border-color:#7db8ff; box-shadow:0 0 16px rgba(47,123,255,.65), inset 0 1px 0 rgba(255,255,255,.4); }
       .field label{ display:block; margin:14px 0 8px; font-size:.82rem; font-weight:800; letter-spacing:.08em; color:var(--mut); }
       .field label:first-child{ margin-top:0; }
-      input[type="text"]{ font-family:"M PLUS Rounded 1c",inherit; font-weight:700; font-size:1.05rem; color:#fff; width:100%; padding:12px 16px; border-radius:10px; border:1px solid #3d5173; background:#0b1526; box-shadow:inset 0 2px 8px rgba(0,0,0,.6); }
-      input[type="text"]::placeholder{ color:#5c6f8f; }
+      input[type="text"], input[type="number"]{ font-family:"M PLUS Rounded 1c",inherit; font-weight:700; font-size:1.05rem; color:#fff; width:100%; padding:12px 16px; border-radius:10px; border:1px solid #3d5173; background:#0b1526; box-shadow:inset 0 2px 8px rgba(0,0,0,.6); }
+      input[type="text"]::placeholder, input[type="number"]::placeholder{ color:#5c6f8f; }
       .ticket-badge{ display:inline-flex; align-items:center; gap:6px; background:#0b1526; color:var(--gold2); border:1px solid var(--gold-dim); border-radius:999px; padding:8px 18px; font-size:1rem; font-weight:900; box-shadow:0 0 14px rgba(245,197,66,.18); }
       .pixel-art{ display:block; width:100%; height:100%; }
       .char-img{ display:block; width:100%; height:100%; object-fit:cover; object-position:center center; border-radius:10px; }
@@ -251,7 +251,6 @@
       body.freeze-shake{ animation:freezeShake .9s linear 2; }
       @keyframes freezeShake{ 0%,100%{ transform:translate(0,0);} 10%{ transform:translate(-7px,3px) rotate(-.4deg);} 20%{ transform:translate(6px,-4px);} 30%{ transform:translate(-8px,-2px) rotate(.4deg);} 40%{ transform:translate(7px,4px);} 50%{ transform:translate(-6px,2px);} 60%{ transform:translate(8px,-3px) rotate(-.3deg);} 70%{ transform:translate(-5px,-4px);} 80%{ transform:translate(6px,3px);} 90%{ transform:translate(-4px,1px);} }
       @media (prefers-reduced-motion: reduce){ body.freeze-shake{ animation:none; } }
-      .die.fake-die{ outline:3px dashed rgba(255,255,255,.35); }
       #gacha-result .gr-pixel{ width:176px; height:176px; background:radial-gradient(circle at 50% 32%, #243a63, #0b1526 78%); border:1px solid var(--gold-dim); border-radius:16px; padding:8px; margin:10px auto; animation:ciIn .55s cubic-bezier(.2,1.6,.4,1); display:flex; align-items:center; justify-content:center; }
       #rules{ background:rgba(2,4,10,.82); }
       table.rules{ width:100%; border-collapse:collapse; font-size:.92rem; font-weight:700; }
@@ -303,6 +302,19 @@
       #skill-cutin .sc-skill{ font-family:"DotGothic16",sans-serif; font-size:1.9rem; line-height:1.3; color:var(--gold2); text-shadow:0 0 20px rgba(245,197,66,.7),0 3px 0 rgba(0,0,0,.55); margin-top:4px; }
       #skill-cutin .sc-desc{ font-weight:700; color:#fff; line-height:1.65; margin-top:8px; text-shadow:0 2px 0 rgba(0,0,0,.6); font-size:.95rem; }
       #skill-cutin .sc-tap{ margin-top:12px; color:var(--mut); font-size:.8rem; font-weight:800; }
+      #skill-cutin .sc-confirm-status{ margin-top:12px; font-weight:800; color:#dbe6f7; font-size:.92rem; line-height:1.8; text-shadow:0 2px 0 rgba(0,0,0,.6); }
+      #skill-cutin .sc-confirm-status .wait{ opacity:.5; }
+      #btn-sc-confirm:disabled{ opacity:.55; }
+      .dstat{ font-weight:800; padding:5px 2px; border-bottom:1px solid rgba(138,155,181,.18); }
+      .dstat:last-child{ border-bottom:none; }
+      .dstat.done{ color:#2fd6a3; }
+      .bet-form{ margin:14px 0 4px; text-align:left; }
+      .bet-form label{ display:block; font-size:.82rem; font-weight:800; color:var(--mut); margin:10px 0 4px; }
+      .bf-inp{ display:flex; gap:8px; }
+      .bf-inp input{ flex:1; min-width:0; }
+      .bf-inp .btn{ flex:0 0 auto; }
+      .bf-msg{ min-height:1.2em; margin-top:4px; }
+      .bf-msg.err{ color:#ff9db1; }
       #zombie-prompt{ background:rgba(2,4,10,.88); z-index:240; }
       .skill-note-line{ font-size:.85rem; }
       .sk-used{ opacity:.55; }
@@ -457,6 +469,7 @@
         <div class="card" id="skill-panel-card">
           <h2 class="sec">⚡ スキル（一巡に1回まで）</h2>
           <div id="skill-panel"><p class="hint">読み込み中…</p></div>
+          <div id="declare-status" style="text-align:left; margin-top:12px;"></div>
         </div>
         <button class="btn big cta" id="btn-to-bet">💰 ベットへ進む</button>
       </section>
@@ -473,6 +486,20 @@
             <button data-add="-100">−100</button><button data-add="-50">−50</button><button data-add="-10">−10</button>
             <button data-add="10">+10</button><button data-add="50">+50</button><button data-add="100">+100</button>
             <button data-add="max">MAX</button>
+          </div>
+          <div class="bet-form">
+            <label for="inp-bet-amount">ベット金額を入力して指定（10枚単位）</label>
+            <div class="bf-inp">
+              <input type="number" id="inp-bet-amount" min="10" step="10" inputmode="numeric" placeholder="例：300" />
+              <button class="btn sky" id="btn-bet-apply" type="button">反映</button>
+            </div>
+            <p class="hint bf-msg" id="bet-form-msg"></p>
+            <label for="inp-borrow-amount">借金金額を入力して指定（100枚単位）</label>
+            <div class="bf-inp">
+              <input type="number" id="inp-borrow-amount" min="100" step="100" inputmode="numeric" placeholder="例：500" />
+              <button class="btn sky" id="btn-borrow-apply" type="button">借りる</button>
+            </div>
+            <p class="hint bf-msg" id="borrow-form-msg"></p>
           </div>
           <div class="row">
             <button class="btn ghost grow" id="btn-borrow">💩 借金 +100枚</button>
@@ -550,7 +577,7 @@
         <div class="seg" id="seg-saki-mode">
           <button data-v="red" class="on">赤 🔴</button><button data-v="ex">EX 👑</button><button data-v="random">ランダム 🎲</button>
         </div>
-        <p class="hint">この設定は<b style="color:#ffdf7e;">あなた個人の設定</b>で、プレイヤー名ごとに保存されます。他のプレイヤーの設定とは混ざりません。ゲーム中は<b style="color:#ffdf7e;">サイコロを振る本人</b>の設定で判定されます（マルチでは各ゲストが参加時に自分の設定をホストへ送り、ホストがその人の設定で判定します。BotはON／赤が既定です）。<br/>赤＝シゴロ以上かヒフミの気配で発動／EX＝ピンゾロの時だけ／ランダム＝発動するかも？色は白固定のドキドキ仕様。先バレはベット後、「サイコロを振る」を押した直後に判定されます。さらにレア演出として、シゴロ以上の目が内部で成立した投げでは一投ごとに20%の確率で、まず偽の目で「目なし」と表示されたのち画面がフリーズし、専用SEと虹の閃光とともに本物の目が明かされるフリーズ演出が発生します（先バレ設定とは独立して発生します）。</p>
+        <p class="hint">この設定は<b style="color:#ffdf7e;">あなた個人の設定</b>で、プレイヤー名ごとに保存されます。他のプレイヤーの設定とは混ざりません。ゲーム中は<b style="color:#ffdf7e;">サイコロを振る本人</b>の設定で判定されます（マルチでは各ゲストが参加時に自分の設定をホストへ送り、ホストがその人の設定で判定します。BotはON／赤が既定です）。<br/>赤＝シゴロ以上かヒフミの気配で発動／EX＝ピンゾロの時だけ／ランダム＝発動するかも？色は白固定のドキドキ仕様。先バレはベット後、「サイコロを振る」を押した直後に判定されます。ただし条件を満たしても、先バレが発生するのは40%の確率だけです（60%は発生しません）。さらにレア演出として、シゴロ以上の目が内部で成立した投げでは一投ごとに20%の確率で、まず偽の目で「目なし」と表示されたのち画面がフリーズし、専用SEと虹の閃光とともに本物の目が明かされるフリーズ演出が発生します（先バレ設定とは独立して発生します）。</p>
         <label>サウンド</label>
         <div class="seg" id="seg-sound">
           <button data-v="on" class="on">ON 🔊</button><button data-v="off">OFF 🔇</button>
@@ -596,7 +623,9 @@
         <div class="sc-player" id="sc-player"></div>
         <div class="sc-skill" id="sc-skill"></div>
         <div class="sc-desc" id="sc-desc"></div>
-        <div class="sc-tap">タップでスキップ</div>
+        <div class="sc-confirm-status" id="sc-confirm-status"></div>
+        <button class="btn big cta" id="btn-sc-confirm" style="max-width:320px; margin:12px auto 0;">✓ 確認</button>
+        <div class="sc-tap">全員が「✓ 確認」を押すまで進みません（Botは自動で確認します）</div>
       </div>
     </div>
 
@@ -658,6 +687,7 @@
           <tr><td>🎯 通常の目</td><td>ペア＋1つ（数字が大きいほど強い）</td><td>1倍</td></tr>
           <tr><td>🍃 目なし</td><td>3投しても役なし</td><td>—</td></tr>
           <tr><td>💀 ヒフミ</td><td>1・2・3</td><td>2倍払い</td></tr>
+          <tr><td>💀 強制ヒフミ</td><td>4個の目が 1・2・3 ＋ 4/5/6 のとき、どれを外してもヒフミ</td><td>2倍払い</td></tr>
         </table>
         <p class="hint" style="color:var(--ink); margin-top:10px;">
           💩 借金：支払いでチップが足りないと自動で借金して続行できます。借金100枚ごとに💩が1つ付きます（ギャグです）。勝ってチップが入ると借金は自動で返済されます。
@@ -1684,6 +1714,7 @@
         skillUsedLap: {}, skillUsedMatch: {}, roundSkills: null, resultDice: {}, resultThrow: {},
         roundSnapshot: null, settleFx: {}, settleTriggers: [], keepDie: null, pickMode: null,
         currentShonben: false, betTimedOut: false, declareSel: { target:-1, parity:"even" },
+        declareAnswers: {}, declareDone: false, cutinSeq: 0, cutinCur: null,
         zombieResolver: null, timeleapArmed: false
       };
 
@@ -2289,15 +2320,83 @@
         if(res.type==="hifumi") return -50;
         return res.score;
       }
+      /* 強制ヒフミ：4個の目が {1,2,3}＋{4,5,6} のとき、どれを外しても必ずヒフミになる。
+         判定はここ（evalExcludes）に一元化し、先バレ・フリーズ・Bot判断・プレビューすべてが同じ結果を見る。 */
+      function isForcedHifumi(dice){
+        if(!dice || dice.length!==4) return false;
+        var s = dice.slice().sort(function(a,b){ return a-b; });
+        return s[0]===1 && s[1]===2 && s[2]===3 && s[3]>=4;
+      }
+      var FORCED_HIFUMI_RES = {type:"hifumi", mult:2, score:-100, label:"💀 ヒフミ…"};
       function evalExcludes(dice){
+        var forced = isForcedHifumi(dice);
         var out = [];
         for(var ex=0; ex<4; ex++){
           var rest = dice.filter(function(_,i){ return i!==ex; });
-          out.push({ ex:ex, rest:rest, res:judge3(rest) });
+          out.push({ ex:ex, rest:rest, res: forced ? {type:FORCED_HIFUMI_RES.type, mult:FORCED_HIFUMI_RES.mult, score:FORCED_HIFUMI_RES.score, label:FORCED_HIFUMI_RES.label} : judge3(rest) });
         }
         return out;
       }
-      function chooseBotExclude(dice, smart){
+      /* --- スライムアタック目隠し中のBot判断 ---
+         隠れた2つの目（インデックス0・1）の実値は一切参照せず、見えている目だけから
+         隠れた目を全通り／ランダムに仮定した期待値で判断する。 */
+      function blindExpectedBest(dice){
+        var total = 0;
+        for(var a=1;a<=6;a++) for(var b=1;b<=6;b++){
+          var hypo = dice.slice(); hypo[0]=a; hypo[1]=b;
+          total += choiceScore(bestResOf(hypo));
+        }
+        return total/36;
+      }
+      function blindPickRerollDie(dice){
+        var bestD=2, bestV=-1e18;
+        for(var d=0; d<4; d++){
+          var total=0, N=90;
+          for(var t=0;t<N;t++){
+            var hypo=dice.slice(); hypo[0]=rnd(6)+1; hypo[1]=rnd(6)+1; hypo[d]=rnd(6)+1;
+            total += choiceScore(bestResOf(hypo));
+          }
+          var ev=total/N;
+          if(ev>bestV){ bestV=ev; bestD=d; }
+        }
+        return bestD;
+      }
+      function botPickKeepDie(dice, botIdx){
+        var blind = (botIdx!=null && typeof slimeHidesFor==="function" && slimeHidesFor(botIdx));
+        if(!blind){
+          var hi=0; for(var i=1;i<4;i++) if(dice[i]>dice[hi]) hi=i;
+          return hi;
+        }
+        var bestD=2, bestV=-1e18;
+        for(var d=0; d<4; d++){
+          var total=0, N=90;
+          for(var t=0;t<N;t++){
+            var hypo=dice.slice(); hypo[0]=rnd(6)+1; hypo[1]=rnd(6)+1;
+            for(var k=0;k<4;k++){ if(k!==d) hypo[k]=rnd(6)+1; }
+            total += choiceScore(bestResOf(hypo));
+          }
+          var ev=total/N;
+          if(ev>bestV){ bestV=ev; bestD=d; }
+        }
+        return bestD;
+      }
+      function chooseBotExclude(dice, smart, botIdx){
+        if(botIdx!=null && typeof slimeHidesFor==="function" && slimeHidesFor(botIdx)){
+          /* 目隠し中：隠れた目の実値を見ず、見えている目だけから期待値で除外を選ぶ */
+          if(smart==="weak") return rnd(4);
+          var scored=[];
+          for(var ex=0; ex<4; ex++){
+            var tot=0;
+            for(var a=1;a<=6;a++) for(var b=1;b<=6;b++){
+              var hypo=dice.slice(); hypo[0]=a; hypo[1]=b;
+              tot += choiceScore(evalExcludes(hypo)[ex].res);
+            }
+            scored.push({ex:ex, ev:tot/36});
+          }
+          scored.sort(function(x,y){ return y.ev-x.ev; });
+          if(smart==="normal" && Math.random()<0.25) return scored[1].ex;
+          return scored[0].ex;
+        }
         var ev = evalExcludes(dice);
         if(smart==="weak") return rnd(4);
         var sorted = ev.slice().sort(function(a,b){ return choiceScore(b.res)-choiceScore(a.res); });
@@ -2423,7 +2522,7 @@
         $("cutin").classList.remove("show");
         var sko=$("skill-cutin"); if(sko) sko.classList.remove("show","split","slashing","clean");
         var zp=$("zombie-prompt"); if(zp) zp.classList.remove("show");
-        skillCutinQueue.length = 0; skillCutinBusy = false; S.zombieResolver = null; S.pickMode = null; S.keepDie = null;
+        skillCutinQueue.length = 0; skillCutinBusy = false; S.cutinCur = null; S.zombieResolver = null; S.pickMode = null; S.keepDie = null;
         if(typeof fakeState!=="undefined" && fakeState){ fakeState.timers.forEach(function(t){ clearTimeout(t); }); if(fakeState.iv) clearInterval(fakeState.iv); fakeState = null; }
         if(typeof cleanupFakeFx==="function") cleanupFakeFx();
         S.rolling = false;
@@ -2575,6 +2674,7 @@
         S.zombieDeclined = {}; S.keepDie = null; S.pickMode = null; S.lastThrowNone = false; S.currentShonben = false;
         S.roundSnapshot = S.players.map(function(p){ return {chips:p.chips, debt:p.debt}; });
         S.declareSel = { target:-1, parity:"even" };
+        S.declareAnswers = {}; S.declareDone = false;
         // pre-generate this round's dice for everyone (sakibare reads these)
         S.roundDice = S.players.map(function(){
           var th = [];
@@ -2594,11 +2694,14 @@
         verifyCharImgs(st);
         syncSakiSegs();
         show("scr-round");
-        renderSkillPanel();
         botDeclarePhase();
+        renderDeclareStep();
+        renderDeclareStatus();
+        updateToBetBtn();
         if(typeof MP!=="undefined" && MP.active && MP.isHost){
           $("btn-to-bet").style.display = "block";
-          mpBroadcast({type:"roundStart", round:S.round, totalRounds:S.totalRounds, parentIdx:S.parentIdx, players:mpPlayersWire(), skills:S.roundSkills});
+          updateToBetBtn();
+          mpBroadcast({type:"roundStart", round:S.round, totalRounds:S.totalRounds, parentIdx:S.parentIdx, players:mpPlayersWire(), skills:S.roundSkills, declare:S.declareAnswers});
         }
       }
       // Sakibare is judged per throw, right after the roll button is pressed,
@@ -2614,10 +2717,12 @@
         if(!qualifies) return null;
         if(st.mode==="ex" && res.type!=="pinzoro") return null;
         if(st.mode==="random" && Math.random()<0.45) return null;
+        if(Math.random()>=0.40) return null; // 先バレ占有率40%：条件を満たしても60%は発生しない
         return { idx:playerIdx, res:res, mode:st.mode };
       }
       $("btn-to-bet").addEventListener("click", function(){
         if(typeof MP!=="undefined" && MP.active && !MP.isHost) return;
+        if(!allDeclareAnswered()) return; // 宣言フェイズの回答が全員分揃うまでベットへ進めない（二重ガード）
         audio(); startBGM(); playClickSound();
         enterBet();
       });
@@ -2739,12 +2844,65 @@
         }
       }
       /* --- スキル発動カットイン：暗転→縦の斬撃で画面が裂ける→キャラ画像＋スキル名＋説明。
-             最大10秒で必ず終了（実表示は約2.6秒）、タップでスキップ、終了コールバックは1回だけ。
-             キューで直列化し、処理の再開が二重にならないようにする。 --- */
+             時間制限は廃止し、人間全員が「✓ 確認」ボタンを押すまで進まない（Botは即時確認）。
+             オンラインでは各端末のプレイヤーが自分の端末で確認し、ホストは全員の確認が
+             届くまで進行しない。キューで直列化し、処理の再開が二重にならないようにする。 --- */
       var skillCutinQueue=[], skillCutinBusy=false;
-      function playSkillCutin(playerIdx, note, done){
-        skillCutinQueue.push({idx:playerIdx, note:note||"", done:done||function(){}});
+      function playSkillCutin(playerIdx, note, done, gate){
+        skillCutinQueue.push({idx:playerIdx, note:note||"", done:done||function(){}, gate:gate||0});
         processSkillCutinQueue();
+      }
+      /* ホスト／ソロ側のカットイン開始：ゲートIDを採番し、ゲストへも同じカットインを配信する */
+      function hostPlayCutin(idx, note, done){
+        var gate=0;
+        if(typeof MP!=="undefined" && MP.active && MP.isHost){ gate=++S.cutinSeq; mpBroadcast({type:"skillCutin", idx:idx, note:note||"", gate:gate}); }
+        else if(typeof MP==="undefined" || !MP.active){ gate=++S.cutinSeq; }
+        playSkillCutin(idx, note, done, gate);
+      }
+      function renderCutinStatus(){
+        var el=$("sc-confirm-status"); if(!el) return;
+        var cur=S.cutinCur, map={};
+        if(cur){
+          if(typeof MP!=="undefined" && MP.active && !MP.isHost){ map=cur.remoteConfirmed||{}; if(cur.myConfirmed) map[S.myIdx]=true; }
+          else map=cur.confirmed||{};
+        }
+        var html="";
+        S.players.forEach(function(pl, pi){
+          var ok = pl.isBot || !!map[pi];
+          html += "<span class='"+(ok?"":"wait")+"'>"+escHtml(pl.name)+(ok?" ✅":" ⬜")+"</span>　";
+        });
+        el.innerHTML=html;
+      }
+      function broadcastCutinStatus(){
+        var cur=S.cutinCur; if(!cur) return;
+        if(typeof MP!=="undefined" && MP.active && MP.isHost){
+          mpBroadcast({type:"cutinStatus", gate:cur.id, confirmed:Object.keys(cur.confirmed).map(function(k){ return parseInt(k,10); })});
+        }
+        renderCutinStatus();
+      }
+      function tryCloseCutin(){
+        var cur=S.cutinCur; if(!cur || cur.finished) return;
+        for(var i=0;i<S.players.length;i++){ if(!S.players[i].isBot && !cur.confirmed[i]) return; }
+        cur.finished=true;
+        if(typeof MP!=="undefined" && MP.active && MP.isHost) mpBroadcast({type:"cutinClose", gate:cur.id});
+        if(cur.closeFn) cur.closeFn();
+      }
+      function confirmSkillCutin(){
+        var cur=S.cutinCur; if(!cur || cur.finished) return;
+        var btn=$("btn-sc-confirm");
+        if(typeof MP!=="undefined" && MP.active && !MP.isHost){
+          if(cur.myConfirmed) return;
+          cur.myConfirmed=true;
+          if(btn){ btn.disabled=true; btn.textContent="✓ 確認済み（全員を待っています）"; }
+          renderCutinStatus();
+          mpSend({type:"cutinConfirm", gate:cur.id});
+          return;
+        }
+        if(cur.confirmed[S.myIdx]) return;
+        cur.confirmed[S.myIdx]=true;
+        if(btn){ btn.disabled=true; btn.textContent="✓ 確認済み"; }
+        broadcastCutinStatus();
+        tryCloseCutin();
       }
       function processSkillCutinQueue(){
         if(skillCutinBusy) return;
@@ -2770,19 +2928,19 @@
           if(done) return; done=true;
           timers.forEach(function(t){ clearTimeout(t); });
           ov.classList.remove("show","split","slashing","clean");
-          ov.removeEventListener("click", close);
+          if(S.cutinCur && S.cutinCur.id===(item.gate||0)) S.cutinCur=null;
           finish();
         }
-        ov.addEventListener("click", close);
+        /* 確認ゲート：Botは即時確認。人間全員の確認が揃うまで閉じない（時間制限なし）。 */
+        S.cutinCur = { id:item.gate||0, confirmed:{}, remoteConfirmed:{}, myConfirmed:false, finished:false, closeFn:close };
+        S.players.forEach(function(pl, pi){ if(pl.isBot) S.cutinCur.confirmed[pi]=true; });
+        var cbtn=$("btn-sc-confirm");
+        if(cbtn){ cbtn.disabled=false; cbtn.textContent="✓ 確認"; }
+        broadcastCutinStatus();
         timers.push(setTimeout(function(){ ov.classList.add("slashing"); audio(); playSkillSE(); if(navigator.vibrate) navigator.vibrate([70,40,160]); }, 300));
         timers.push(setTimeout(function(){ ov.classList.add("split"); }, 540));
         /* 表示フェーズ開始時点（約1.25秒）で斬撃ラインと裂け目パネルを完全非表示にする */
         timers.push(setTimeout(function(){ ov.classList.add("clean"); }, 1250));
-        timers.push(setTimeout(close, 2600));
-        timers.push(setTimeout(close, 10000)); // 最大10秒で必ず終了
-      }
-      function broadcastSkillCutin(idx, note){
-        if(typeof MP!=="undefined" && MP.active && MP.isHost) mpBroadcast({type:"skillCutin", idx:idx, note:note||""});
       }
       function validOpponent(target, selfIdx){
         var t=parseInt(target,10);
@@ -2814,26 +2972,61 @@
         else if(cid==="dragon_blue") S.roundSkills.blueBy=idx;
         markSkillUse(idx);
         var note=declarationNote(cid, opts, idx);
-        if(!fromRemote) broadcastSkillCutin(idx, note);
-        playSkillCutin(idx, note, function(){});
-        if(idx===S.myIdx) renderSkillPanel();
+        hostPlayCutin(idx, note, function(){});
+        if(idx===S.myIdx) renderDeclareStep();
         return true;
       }
-      function renderSkillPanel(){
+      /* ================= 宣言フェイズ（ラウンド開始） =================
+         全員が「発動／パス」（宣言スキルが無い・使えない場合は「確認」）を回答するまで
+         ベットへは進めない。BotはAI判断で即時回答する。オンラインではゲストの回答が
+         ホストに届くまでホストは絶対に進行しない。 */
+      function declareSkillUsable(idx){
+        var p=S.players[idx]; if(!p) return false;
+        var sk=skillOf(p); if(!sk || sk.kind!=="declare") return false;
+        if(!canUseSkill(idx)) return false;
+        if(skillCharId(p)==="dragon_blue" && idx!==S.parentIdx) return false;
+        return true;
+      }
+      function allDeclareAnswered(){
+        if(!S.declareAnswers || !S.players.length) return false;
+        for(var i=0;i<S.players.length;i++){ var a=S.declareAnswers[i]; if(!a || !a.done) return false; }
+        return true;
+      }
+      function updateToBetBtn(){
+        var b=$("btn-to-bet"); if(!b) return;
+        if(typeof MP!=="undefined" && MP.active && !MP.isHost){ b.style.display="none"; return; }
+        var ok=allDeclareAnswered();
+        b.disabled=!ok;
+        b.textContent = ok ? "💰 ベットへ進む" : "⏳ 全員のスキル回答を待っています…";
+      }
+      function renderDeclareStep(){
         var el=$("skill-panel"); if(!el) return;
         var idx=S.myIdx, p=S.players[idx];
         if(!p){ el.innerHTML="<p class='hint'>対戦が始まるとスキルが表示されます。</p>"; return; }
         var cid=skillCharId(p), sk=SKILLS[cid];
-        if(!sk){ el.innerHTML="<p class='hint'>このキャラにスキルはありません。</p>"; return; }
-        var head="<p style='margin:0 0 6px;'><strong style='color:var(--gold2);'>"+escHtml(p.name)+" のスキル「"+escHtml(sk.name)+"」</strong></p><p class='hint' style='margin:0 0 8px;'>"+escHtml(sk.desc)+"</p>";
-        var isGuest = (typeof MP!=="undefined" && MP.active && !MP.isHost);
-        if(sk.kind!=="declare"){
-          var st = sk.kind==="passiveAlways" ? "常時発動（回数制限なし）" : (skillUsedNow(idx) ? "この一巡では使用済みです" : "条件を満たすと発動します");
-          el.innerHTML=head+"<p class='hint skill-note-line'>"+st+"</p>";
+        var head = sk ? "<p style='margin:0 0 6px;'><strong style='color:var(--gold2);'>"+escHtml(p.name)+" のスキル「"+escHtml(sk.name)+"」</strong></p><p class='hint' style='margin:0 0 8px;'>"+escHtml(sk.desc)+"</p>"
+                      : "<p class='hint' style='margin:0 0 8px;'>このキャラにスキルはありません。</p>";
+        var ans = S.declareAnswers ? S.declareAnswers[idx] : null;
+        var answered = !!(ans && ans.done);
+        if(S.declareDone || (answered && allDeclareAnswered())){
+          el.innerHTML=head+"<p class='hint skill-note-line'>✅ 全員の回答が揃いました！</p>";
           return;
         }
-        if(skillUsedNow(idx)){ el.innerHTML=head+"<p class='hint skill-note-line sk-used'>この一巡では使用済みです（次の周で回復します）。</p>"; return; }
-        if(cid==="dragon_blue" && idx!==S.parentIdx){ el.innerHTML=head+"<p class='hint skill-note-line'>自分が親のラウンドでのみ発動できます。</p>"; return; }
+        if(answered){
+          el.innerHTML=head+"<p class='hint skill-note-line'>✅ 回答済み（"+(ans.declared?"⚡ スキル発動":"パス／確認")+"）。他のプレイヤーの回答を待っています…</p>";
+          return;
+        }
+        if(!declareSkillUsable(idx)){
+          var note;
+          if(sk && sk.kind==="declare" && skillUsedNow(idx)) note="この一巡では使用済みです（次の周で回復します）。確認して進みましょう。";
+          else if(sk && sk.kind==="declare" && cid==="dragon_blue") note="自分が親のラウンドでのみ発動できます。確認して進みましょう。";
+          else if(sk && sk.kind==="passiveAlways") note="常時発動（回数制限なし）のスキルです。確認して進みましょう。";
+          else if(sk) note="条件を満たすと自動で発動するスキルです。確認して進みましょう。";
+          else note="宣言できるスキルはありません。確認して進みましょう。";
+          el.innerHTML=head+"<p class='hint skill-note-line'>"+note+"</p><button class='btn big sky' id='btn-declare-confirm' style='margin-top:10px;'>✓ 確認</button>";
+          $("btn-declare-confirm").addEventListener("click", function(){ audio(); answerDeclare(false); });
+          return;
+        }
         if(S.declareSel.target<0 || S.declareSel.target===idx) S.declareSel.target=validOpponent(-1, idx);
         var selHtml="";
         if(cid==="kyouta" || cid==="toku"){
@@ -2844,29 +3037,60 @@
         if(cid==="kim"){
           selHtml="<label style='display:block; margin:6px 0; font-size:.82rem; font-weight:800; color:var(--mut);'>指定する偶奇</label><div class='seg' id='seg-skill-parity'><button data-v='even' class='"+(S.declareSel.parity==="even"?"on":"")+"'>偶数</button><button data-v='odd' class='"+(S.declareSel.parity==="odd"?"on":"")+"'>奇数</button></div>";
         }
-        el.innerHTML=head+selHtml+"<button class='btn big cta' id='btn-skill-declare' style='margin-top:10px;'>⚡ スキル発動！</button><p class='hint' style='margin-top:6px;'>発動は任意です。使わなければ次のラウンド以降に持ち越せます。</p>";
-        var st2=$("seg-skill-target"); if(st2) st2.addEventListener("click", function(e){ var b=e.target.closest("button"); if(!b) return; S.declareSel.target=parseInt(b.getAttribute("data-v"),10); renderSkillPanel(); });
-        var sp=$("seg-skill-parity"); if(sp) sp.addEventListener("click", function(e){ var b=e.target.closest("button"); if(!b) return; S.declareSel.parity=b.getAttribute("data-v"); renderSkillPanel(); });
-        $("btn-skill-declare").addEventListener("click", function(){
-          audio();
-          if(isGuest){
-            mpSend({type:"skillDeclare", target:S.declareSel.target, parity:S.declareSel.parity});
-            this.disabled=true; this.textContent="発動を送信しました（ホスト確認中）";
-            return;
-          }
-          applyDeclaration(idx, {target:S.declareSel.target, parity:S.declareSel.parity}, false);
+        el.innerHTML=head+selHtml+"<div class='row' style='margin-top:10px;'><button class='btn big cta grow' id='btn-declare-use'>⚡ 発動する</button><button class='btn big ghost grow' id='btn-declare-pass'>パスする</button></div><p class='hint' style='margin-top:6px;'>発動は任意です。使わなければ次のラウンド以降に持ち越せます。全員の回答が揃うまでベットへ進めません。</p>";
+        var st2=$("seg-skill-target"); if(st2) st2.addEventListener("click", function(e){ var b=e.target.closest("button"); if(!b) return; S.declareSel.target=parseInt(b.getAttribute("data-v"),10); renderDeclareStep(); });
+        var sp=$("seg-skill-parity"); if(sp) sp.addEventListener("click", function(e){ var b=e.target.closest("button"); if(!b) return; S.declareSel.parity=b.getAttribute("data-v"); renderDeclareStep(); });
+        $("btn-declare-use").addEventListener("click", function(){ audio(); answerDeclare(true); });
+        $("btn-declare-pass").addEventListener("click", function(){ audio(); answerDeclare(false); });
+      }
+      function renderDeclareStatus(){
+        var el=$("declare-status"); if(!el) return;
+        if(!S.players.length){ el.innerHTML=""; return; }
+        var html="<div style='font-weight:900; margin-bottom:4px;'>📝 スキル宣言の回答状況</div>";
+        S.players.forEach(function(pl, pi){
+          var a=S.declareAnswers ? S.declareAnswers[pi] : null;
+          var done=!!(a && a.done);
+          html+="<div class='dstat"+(done?" done":"")+"'>"+(done?"✅ 回答済み":"⬜ 回答待ち")+"："+escHtml(pl.name)+(done&&a.declared?"（⚡ スキル発動）":"")+"</div>";
         });
+        if(allDeclareAnswered()) html+="<p class='hint' style='margin-top:6px;'>全員の回答が揃いました。</p>";
+        el.innerHTML=html;
+      }
+      function answerDeclare(use){
+        var idx=S.myIdx;
+        if(!S.declareAnswers) S.declareAnswers={};
+        if(S.declareAnswers[idx] && S.declareAnswers[idx].done) return;
+        if(typeof MP!=="undefined" && MP.active && !MP.isHost){
+          mpSend({type:"declareAnswer", use:!!use, target:S.declareSel.target, parity:S.declareSel.parity});
+          S.declareAnswers[idx]={done:true, declared:!!use};
+          renderDeclareStep(); renderDeclareStatus();
+          return;
+        }
+        var declared=false;
+        if(use) declared = applyDeclaration(idx, {target:S.declareSel.target, parity:S.declareSel.parity}, false);
+        S.declareAnswers[idx]={done:true, declared:declared};
+        afterDeclareAnswer();
+      }
+      function afterDeclareAnswer(){
+        if(allDeclareAnswered()) S.declareDone=true;
+        renderDeclareStep(); renderDeclareStatus(); updateToBetBtn();
+        if(typeof MP!=="undefined" && MP.active && MP.isHost){
+          mpBroadcast({type:"declareState", answers:S.declareAnswers, skills:S.roundSkills});
+          if(S.declareDone) mpBroadcast({type:"declareDone", answers:S.declareAnswers});
+        }
       }
       function botDeclarePhase(){
+        if(!S.declareAnswers) S.declareAnswers={};
         S.players.forEach(function(p, idx){
           if(!p.isBot) return;
+          var ans={done:true, declared:false};
+          S.declareAnswers[idx]=ans;
           var cid=skillCharId(p), sk=SKILLS[cid];
           if(!sk || sk.kind!=="declare" || !canUseSkill(idx)) return;
           var chance = cid==="dragon_blue" ? 0.85 : cid==="tamada" ? 0.8 : 0.6;
           if(cid==="dragon_blue" && idx!==S.parentIdx) return;
           if(Math.random()>chance) return;
           var target=validOpponent(rnd(S.players.length), idx);
-          applyDeclaration(idx, {target:target, parity:Math.random()<0.5?"even":"odd"}, false);
+          if(applyDeclaration(idx, {target:target, parity:Math.random()<0.5?"even":"odd"}, false)) ans.declared=true;
         });
       }
       function botLateExcuseCheck(){
@@ -2875,8 +3099,7 @@
           if(skillCharId(p)!=="tamada_short" || !canUseSkill(idx)) return;
           if(Math.random()<0.3){
             S.roundSkills.lateExcuse[idx]=true; markSkillUse(idx);
-            broadcastSkillCutin(idx, "今起きた！");
-            playSkillCutin(idx, "今起きた！", function(){});
+            hostPlayCutin(idx, "今起きた！", function(){});
           }
         });
       }
@@ -2896,8 +3119,8 @@
           b.className="btn big mint"; b.style.maxWidth="340px"; b.textContent="✨ 精霊の魔法陣：ダイス1つを振り直す";
           b.addEventListener("click", function(){
             if(isGuestTurn){ S.pickMode="zeldaGuest"; $("dice-hint").textContent="振り直すダイスを1つタップしてね"; box.innerHTML=""; return; }
-            markSkillUse(turnIdx); broadcastSkillCutin(turnIdx, "");
-            playSkillCutin(turnIdx, "", function(){ S.pickMode="zelda"; $("dice-hint").textContent="振り直すダイスを1つタップしてね"; renderSkillActions(); });
+            markSkillUse(turnIdx);
+            hostPlayCutin(turnIdx, "", function(){ S.pickMode="zelda"; $("dice-hint").textContent="振り直すダイスを1つタップしてね"; renderSkillActions(); });
           });
           box.appendChild(b);
         }
@@ -2937,10 +3160,10 @@
       function kidoKeep(dieIdx){
         var idx=S.turnOrder[S.turnPos];
         S.pickMode=null;
-        markSkillUse(idx); broadcastSkillCutin(idx, "");
+        markSkillUse(idx);
         S.keepDie={idx:dieIdx, val:S.currentDice[dieIdx]};
         var els=$("dice-area").children; if(els[dieIdx]) els[dieIdx].classList.add("keep-mark");
-        playSkillCutin(idx, "出目 "+S.currentDice[dieIdx]+" を保持！", function(){});
+        hostPlayCutin(idx, "出目 "+S.currentDice[dieIdx]+" を保持！", function(){});
         logLine("　🗡️ 覇王の進撃！"+escHtml(S.players[idx].name)+" が "+S.currentDice[dieIdx]+" の目を保持した");
         $("dice-hint").textContent="保持完了！あとは「もう一度振る」を押してね";
         renderSkillActions();
@@ -2950,10 +3173,12 @@
         var p=S.players[idx]; if(!p || !S.currentDice) return;
         if(kind==="zelda"){
           if(skillCharId(p)!=="zelda" || !canUseSkill(idx)) return;
-          markSkillUse(idx); broadcastSkillCutin(idx, "");
-          var v=rerollOneDie(dieIdx, idx);
-          logLine("　✨ 精霊の魔法陣！"+escHtml(p.name)+" がダイス1つを振り直した → "+v);
-          mpBroadcast({type:"zeldaResult", turnPos:S.turnPos, dieIdx:dieIdx, dice:S.currentDice});
+          markSkillUse(idx);
+          hostPlayCutin(idx, "", function(){
+            var v=rerollOneDie(dieIdx, idx);
+            logLine("　✨ 精霊の魔法陣！"+escHtml(p.name)+" がダイス1つを振り直した → "+v);
+            mpBroadcast({type:"zeldaResult", turnPos:S.turnPos, dieIdx:dieIdx, dice:S.currentDice});
+          });
         } else if(kind==="skeleton"){
           var v2=rerollOneDie(dieIdx, idx);
           logLine("　💀 骨身のワンモア！"+escHtml(p.name)+" が1個振り直した（現在："+S.currentDice.join("・")+"）");
@@ -2961,10 +3186,13 @@
           S.remotePick=null; clearTimeout(S.remotePickTimer);
         } else if(kind==="kido"){
           if(skillCharId(p)!=="kido" || !canUseSkill(idx)) return;
-          markSkillUse(idx); broadcastSkillCutin(idx, "出目 "+S.currentDice[dieIdx]+" を保持！");
-          S.keepDie={idx:dieIdx, val:S.currentDice[dieIdx]};
-          logLine("　🗡️ 覇王の進撃！"+escHtml(p.name)+" が "+S.currentDice[dieIdx]+" の目を保持した");
-          mpBroadcast({type:"kidoResult", turnPos:S.turnPos, dieIdx:dieIdx, val:S.currentDice[dieIdx]});
+          markSkillUse(idx);
+          var keptVal=S.currentDice[dieIdx];
+          hostPlayCutin(idx, "出目 "+keptVal+" を保持！", function(){
+            S.keepDie={idx:dieIdx, val:keptVal};
+            logLine("　🗡️ 覇王の進撃！"+escHtml(p.name)+" が "+keptVal+" の目を保持した");
+            mpBroadcast({type:"kidoResult", turnPos:S.turnPos, dieIdx:dieIdx, val:keptVal});
+          });
         }
       }
       /* --- ゾンビ：精算前の再ロール判定 --- */
@@ -3017,11 +3245,11 @@
         if(typeof MP!=="undefined" && MP.active && !MP.isHost){ $("zombie-prompt").classList.remove("show"); mpSend({type:"zombieChoice", accept:false}); return; }
         resolveZombie(false);
       });
+      $("btn-sc-confirm").addEventListener("click", function(){ audio(); confirmSkillCutin(); });
       function doZombieReroll(idx){
         markSkillUse(idx);
         S.bets[idx]=(S.bets[idx]||0)*2;
-        broadcastSkillCutin(idx, "ベット2倍で再ロール！");
-        playSkillCutin(idx, "ベット2倍で再ロール！", function(){
+        hostPlayCutin(idx, "ベット2倍で再ロール！", function(){
           var res;
           if(Math.random()<0.05){
             res={type:"shonben", mult:1, score:-200, label:"💦 しょんべん…"};
@@ -3044,9 +3272,8 @@
         S.skillUsedMatch[idx]=true;
         S.roundSnapshot.forEach(function(sv, i){ if(S.players[i]){ S.players[i].chips=sv.chips; S.players[i].debt=sv.debt; } });
         S.results={}; S.bets={};
-        broadcastSkillCutin(idx, "時計の針が巻き戻る…！");
         if(typeof MP!=="undefined" && MP.active && MP.isHost) mpBroadcast({type:"rewind", players:mpPlayersWire()});
-        playSkillCutin(idx, "時計の針が巻き戻る…！", function(){ startRound(); });
+        hostPlayCutin(idx, "時計の針が巻き戻る…！", function(){ startRound(); });
       }
       $("btn-timeleap").addEventListener("click", function(){
         if(typeof MP!=="undefined" && MP.active && !MP.isHost){ mpSend({type:"timeLeap"}); this.style.display="none"; return; }
@@ -3085,6 +3312,7 @@
         if(!S.playLock && $("scr-bet").classList.contains("active")) startPlay();
       }
       function enterBet(){
+        if(!allDeclareAnswered()) return; // 宣言フェイズ未完了では絶対にベットへ進まない
         if(typeof MP!=="undefined" && MP.active){ if(MP.isHost){ enterBetMP(); } return; }
         var me = S.players[S.myIdx];
         // bots place bets (children only)
@@ -3124,6 +3352,8 @@
         var me = S.players[S.myIdx];
         $("bet-amount").textContent = S.betAmount;
         $("my-wallet").innerHTML = "あなたのチップ：<strong>" + me.chips + "枚</strong>" + poopStr(me);
+        var bi=$("inp-bet-amount");
+        if(bi && document.activeElement!==bi) bi.value = S.betAmount;
       }
       document.querySelectorAll(".chip-btns button").forEach(function(b){
         b.addEventListener("click", function(){
@@ -3135,14 +3365,40 @@
           updateBetUI();
         });
       });
-      $("btn-borrow").addEventListener("click", function(){
-        if(typeof MP!=="undefined" && MP.active && !MP.isHost){ mpSend({type:"borrow"}); if(navigator.vibrate) navigator.vibrate(60); return; }
+      /* --- ベット／借金 金額入力フォーム（ボタン操作と併用可能） --- */
+      function betFormMsg(id, msg, isErr){
+        var m=$(id); if(!m) return;
+        m.textContent = msg || "";
+        m.classList.toggle("err", !!isErr);
+      }
+      function applyBorrow(amount){
+        if(typeof MP!=="undefined" && MP.active && !MP.isHost){ mpSend({type:"borrow", amount:amount}); if(navigator.vibrate) navigator.vibrate(60); return; }
         var me = S.players[S.myIdx];
-        me.debt += 100; me.chips += 100;
+        me.debt += amount; me.chips += amount;
         updateBetUI();
         if(typeof MP!=="undefined" && MP.active && MP.isHost) mpBroadcast({type:"betUpdate", bets:S.bets, players:mpPlayersWire()});
         if(navigator.vibrate) navigator.vibrate(60);
+      }
+      $("btn-bet-apply").addEventListener("click", function(){
+        var me = S.players[S.myIdx]; if(!me) return;
+        var v = parseInt($("inp-bet-amount").value, 10);
+        if(isNaN(v)){ betFormMsg("bet-form-msg", "ベット金額を入力してください。", true); return; }
+        if(v<10){ betFormMsg("bet-form-msg", "ベットは10枚以上で入力してください。", true); return; }
+        if(v%10!==0){ betFormMsg("bet-form-msg", "ベット金額は10枚単位で入力してください。", true); return; }
+        if(v>me.chips){ betFormMsg("bet-form-msg", "所持チップ（"+me.chips+"枚）を超えています。先に借金するか、金額を下げてください。", true); return; }
+        S.betAmount = v;
+        updateBetUI();
+        betFormMsg("bet-form-msg", "ベット金額を "+v+"枚 に設定しました。", false);
       });
+      $("btn-borrow-apply").addEventListener("click", function(){
+        var v = parseInt($("inp-borrow-amount").value, 10);
+        if(isNaN(v)){ betFormMsg("borrow-form-msg", "借金金額を入力してください。", true); return; }
+        if(v<=0 || v%100!==0){ betFormMsg("borrow-form-msg", "借金金額は100枚単位の正の数で入力してください。", true); return; }
+        applyBorrow(v);
+        betFormMsg("borrow-form-msg", v+"枚 借金しました。", false);
+        $("inp-borrow-amount").value = "";
+      });
+      $("btn-borrow").addEventListener("click", function(){ applyBorrow(100); });
       function startBetTimer(){
         var bc=$("btn-bet-confirm"); if(bc){ bc.disabled=false; bc.textContent="決定"; }
         S.betLocked = false;
@@ -3164,8 +3420,7 @@
         if(skillCharId(S.players[idx])!=="tamada_short" || !canUseSkill(idx)) return;
         if(!S.roundSkills) S.roundSkills = freshRoundSkills();
         S.roundSkills.lateExcuse[idx]=true; markSkillUse(idx);
-        broadcastSkillCutin(idx, "今起きた！");
-        playSkillCutin(idx, "今起きた！", function(){});
+        hostPlayCutin(idx, "今起きた！", function(){});
       }
       function confirmBet(){
         if(S.betLocked) return; // 排他ロック：二重確定・二重送信を防ぐ
@@ -3337,7 +3592,7 @@
         var dieEls = [];
         for(var i=0;i<4;i++){
           var d = document.createElement("div");
-          d.className = "die skin-"+diceSkinFor(p)+" rolling fake-die";
+          d.className = "die skin-"+diceSkinFor(p)+" rolling";
           d.innerHTML = pipsHTML(rollDie());
           area.appendChild(d); dieEls.push(d);
         }
@@ -3367,7 +3622,7 @@
             document.body.classList.remove("frozen-freeze");
             var dk2 = $("puchun-dark"); if(dk2) dk2.classList.remove("hold");
             document.body.classList.remove("freeze-shake"); void document.body.offsetWidth; document.body.classList.add("freeze-shake");
-            dieEls.forEach(function(dd){ dd.classList.remove("fake-die"); dd.classList.remove("pop-in"); void dd.offsetWidth; dd.classList.add("pop-in"); });
+            dieEls.forEach(function(dd){ dd.classList.remove("pop-in"); void dd.offsetWidth; dd.classList.add("pop-in"); });
             applyDiceFaces(dieEls, S.currentDice, turnIdx);
             // 虹フラッシュ (5色を順に点火)
             var cols = ["#ff5d5d","#ffb800","#2fd6a3","#38b6ff","#c77dff"];
@@ -3479,19 +3734,23 @@
         if(p.isBot){
           $("dice-hint").textContent = p.name + " が外すサイコロを選んでいます…";
           var botIdx = S.turnOrder[S.turnPos];
-          if(skillCharId(p)==="zelda" && canUseSkill(botIdx) && choiceScore(bestResOf(S.currentDice))<300){
-            markSkillUse(botIdx); broadcastSkillCutin(botIdx, "");
-            playSkillCutin(botIdx, "", function(){
-              // 一番低い目を振り直す
-              var low=0; for(var li=1;li<4;li++) if(S.currentDice[li]<S.currentDice[low]) low=li;
+          var zBlind = slimeHidesFor(botIdx);
+          var zScore = zBlind ? blindExpectedBest(S.currentDice) : choiceScore(bestResOf(S.currentDice));
+          if(skillCharId(p)==="zelda" && canUseSkill(botIdx) && zScore<300){
+            markSkillUse(botIdx);
+            hostPlayCutin(botIdx, "", function(){
+              // 目隠し中は隠れた目の実値を見ず、見えている目だけから期待値で振り直す目を選ぶ
+              var low;
+              if(zBlind){ low = blindPickRerollDie(S.currentDice); }
+              else { low=0; for(var li=1;li<4;li++) if(S.currentDice[li]<S.currentDice[low]) low=li; }
               rerollOneDie(low, botIdx);
               logLine("　✨ 精霊の魔法陣！"+escHtml(p.name)+" がダイス1つを振り直した");
-              setTimeout(function(){ applyExclude(chooseBotExclude(S.currentDice, p.smart), true); }, 700);
+              setTimeout(function(){ applyExclude(chooseBotExclude(S.currentDice, p.smart, botIdx), true); }, 700);
             });
             return;
           }
           setTimeout(function(){
-            var ex = chooseBotExclude(S.currentDice, p.smart);
+            var ex = chooseBotExclude(S.currentDice, p.smart, botIdx);
             applyExclude(ex, true);
           }, 800);
         } else {
@@ -3573,20 +3832,31 @@
           S.throwIdx++;
           $("dice-hint").textContent = "目なし…！あと"+(3-S.throwIdx)+"回振れるよ";
           logLine("　↳ 目なし。振り直し！（残り"+(3-S.throwIdx)+"回）");
-          if(p.isBot) setTimeout(doThrow, 900);
+          if(p.isBot && skillCharId(p)==="kido" && canUseSkill(turnIdx) && !S.keepDie){
+            // キドBot：保持する目を1つ選ぶ（目隠し中は見えている目だけから期待値で選ぶ）
+            var keepIdx = botPickKeepDie(S.currentDice, turnIdx);
+            markSkillUse(turnIdx);
+            S.keepDie = {idx:keepIdx, val:S.currentDice[keepIdx]};
+            var elsKb = $("dice-area").children; if(elsKb[keepIdx]) elsKb[keepIdx].classList.add("keep-mark");
+            logLine("　🗡️ 覇王の進撃！"+escHtml(p.name)+" が "+S.currentDice[keepIdx]+" の目を保持した");
+            hostPlayCutin(turnIdx, "出目 "+S.currentDice[keepIdx]+" を保持！", function(){});
+            setTimeout(doThrow, 1500);
+          }
+          else if(p.isBot) setTimeout(doThrow, 900);
           else if(isRemotePlayer(p)){ $("dice-hint").textContent = p.name+"（ゲスト）の再投を待っています…"; if(typeof MP!=="undefined" && MP.active && MP.isHost) mpBroadcast({type:"rerollReady", turnPos:S.turnPos, throwIdx:S.throwIdx}); }
           else { var rb = $("btn-roll"); rb.disabled = false; rb.textContent = "🎲 もう一度振る！"; renderSkillActions(); }
         } else {
           // スケルトン「骨身のワンモア」：3投目目なしの時、1個だけ振り直す4投目
           if(skillCharId(p)==="skeleton" && canUseSkill(turnIdx)){
             markSkillUse(turnIdx);
-            broadcastSkillCutin(turnIdx, "倒れても骨だけで起き上がる！");
-            playSkillCutin(turnIdx, "倒れても骨だけで起き上がる！", function(){
+            hostPlayCutin(turnIdx, "倒れても骨だけで起き上がる！", function(){
               if(p.isBot){
-                var low=0; for(var li2=1;li2<4;li2++) if(S.currentDice[li2]<S.currentDice[low]) low=li2;
+                // 目隠し中は隠れた目の実値を見ず、見えている目の中で一番低い目を振り直す
+                var low = slimeHidesFor(turnIdx) ? (S.currentDice[2]<=S.currentDice[3]?2:3) : 0;
+                if(!slimeHidesFor(turnIdx)){ for(var li2=1;li2<4;li2++) if(S.currentDice[li2]<S.currentDice[low]) low=li2; }
                 rerollOneDie(low, turnIdx);
                 logLine("　💀 骨身のワンモア！"+escHtml(p.name)+" が1個振り直した（現在："+S.currentDice.join("・")+"）");
-                setTimeout(function(){ applyExclude(chooseBotExclude(S.currentDice, p.smart), true); }, 700);
+                setTimeout(function(){ applyExclude(chooseBotExclude(S.currentDice, p.smart, turnIdx), true); }, 700);
               } else if(isRemotePlayer(p)){
                 S.remotePick = {kind:"skeleton", idx:turnIdx};
                 mpSendTo(p.peerId, {type:"skeletonOffer", turnPos:S.turnPos});
@@ -3594,7 +3864,8 @@
                 S.remotePickTimer = setTimeout(function(){
                   if(S.remotePick && S.remotePick.kind==="skeleton"){
                     S.remotePick=null;
-                    var low2=0; for(var li3=1;li3<4;li3++) if(S.currentDice[li3]<S.currentDice[low2]) low2=li3;
+                    var low2 = slimeHidesFor(turnIdx) ? (S.currentDice[2]<=S.currentDice[3]?2:3) : 0;
+                    if(!slimeHidesFor(turnIdx)){ for(var li3=1;li3<4;li3++) if(S.currentDice[li3]<S.currentDice[low2]) low2=li3; }
                     hostSkillPick(turnIdx, "skeleton", low2);
                   }
                 }, 20000);
@@ -3746,7 +4017,6 @@
         $("btn-next-round").textContent = (S.round >= S.totalRounds) ? "🏆 最終結果を見る" : "▶ 次のラウンドへ";
         var trig = S.settleTriggers.slice();
         function finishShow(){
-          trig.forEach(function(t){ broadcastSkillCutin(t.idx, "精算で発動！"); });
           if(typeof MP!=="undefined" && MP.active && MP.isHost) mpBroadcast({type:"settle", round:S.round, totalRounds:S.totalRounds, parentIdx:S.parentIdx, bets:S.bets, results:S.results, players:mpPlayersWire(), fx:S.settleFx, skills:S.roundSkills, resultThrow:S.resultThrow});
           if(typeof MP!=="undefined" && MP.active && !MP.isHost){ $("btn-next-round").disabled = true; $("btn-next-round").textContent = "ホストが次へ進むのを待っています…"; }
           // 伝説の遅刻者たまだ「まだまにあう！！」ボタン（本人の端末でのみ表示）
@@ -3767,7 +4037,7 @@
         if(trig.length){
           (function nextTrig(i){
             if(i>=trig.length){ finishShow(); return; }
-            playSkillCutin(trig[i].idx, "精算で発動！", function(){ nextTrig(i+1); });
+            hostPlayCutin(trig[i].idx, "精算で発動！", function(){ nextTrig(i+1); });
           })(0);
         } else finishShow();
       }
@@ -3828,7 +4098,9 @@
         if(S.betTimer) clearInterval(S.betTimer);
         clearBetWatchdog(); clearTimeout(S.turnWatchdog); S.playLock=false; S.betLocked=false;
         var _rb=$("btn-roster-go"); if(_rb){ _rb.disabled=false; _rb.textContent="▶ ラウンド1へ！"; _rb.style.display="block"; }
-        var _tb=$("btn-to-bet"); if(_tb) _tb.style.display="block";
+        var _tb=$("btn-to-bet"); if(_tb){ _tb.style.display="block"; _tb.disabled=false; _tb.textContent="💰 ベットへ進む"; }
+        S.cutinCur=null; skillCutinQueue.length=0; skillCutinBusy=false;
+        var _sko=$("skill-cutin"); if(_sko) _sko.classList.remove("show","split","slashing","clean");
         var _pg=$("btn-parent-go"); if(_pg) _pg.style.display="block";
         var _nr=$("btn-next-round"); if(_nr) _nr.disabled=false;
       }
@@ -3921,7 +4193,9 @@
           mpBroadcast({type:"betUpdate", bets:S.bets, players:mpPlayersWire()});
           mpRefreshBetWaiting(); checkMpBetsReady();
         } else if(data.type==="borrow"){
-          var pl=S.players[idx]; pl.debt+=100; pl.chips+=100;
+          var bamt=parseInt(data.amount,10);
+          if(!(bamt>0) || bamt%100!==0) bamt=100; // 借金は100枚単位のみ許可
+          var pl=S.players[idx]; pl.debt+=bamt; pl.chips+=bamt;
           mpBroadcast({type:"betUpdate", bets:S.bets, players:mpPlayersWire()});
         } else if(data.type==="roll"){
           if(S.turnOrder[S.turnPos]===idx && !S.rolling) doThrow();
@@ -3929,8 +4203,22 @@
           if(S.turnOrder[S.turnPos]===idx && S.currentDice && !S.rolling){
             var ex=parseInt(data.ex,10); if(ex>=0 && ex<4) applyExclude(ex, true);
           }
-        } else if(data.type==="skillDeclare"){
-          applyDeclaration(idx, {target:data.target, parity:data.parity}, false);
+        } else if(data.type==="declareAnswer"){
+          /* 宣言フェイズ：ゲストの回答が届くまでホストはベットへ進まない */
+          if(!S.declareAnswers) S.declareAnswers={};
+          if(!(S.declareAnswers[idx] && S.declareAnswers[idx].done)){
+            var declared=false;
+            if(data.use) declared = applyDeclaration(idx, {target:data.target, parity:data.parity}, false);
+            S.declareAnswers[idx]={done:true, declared:declared};
+            afterDeclareAnswer();
+          }
+        } else if(data.type==="cutinConfirm"){
+          var ccur=S.cutinCur;
+          if(ccur && !ccur.finished && ccur.id===data.gate){
+            ccur.confirmed[idx]=true;
+            broadcastCutinStatus();
+            tryCloseCutin();
+          }
         } else if(data.type==="skillPick"){
           if(S.turnOrder[S.turnPos]===idx){
             var dk=parseInt(data.dieIdx,10);
@@ -4034,7 +4322,7 @@
           if(i===S.parentIdx) continue;
           if(S.bets[i]==null){
             S.bets[i] = (i===S.myIdx) ? S.betAmount : botBet(S.players[i]);
-            if(skillCharId(S.players[i])==="tamada_short" && canUseSkill(i)){ S.roundSkills.lateExcuse[i]=true; markSkillUse(i); broadcastSkillCutin(i, "今起きた！"); }
+            if(skillCharId(S.players[i])==="tamada_short" && canUseSkill(i)){ S.roundSkills.lateExcuse[i]=true; markSkillUse(i); hostPlayCutin(i, "今起きた！", function(){}); }
             changed = true;
           }
         }
@@ -4082,6 +4370,7 @@
         if(data.type==="roundStart"){
           mpApplyWire(data.players); S.round=data.round; S.totalRounds=data.totalRounds; S.parentIdx=data.parentIdx; S.bets={}; S.results={};
           if(data.skills) S.roundSkills=data.skills;
+          S.declareAnswers=data.declare||{}; S.declareDone=false;
           S.roundSnapshot = S.players.map(function(p){ return {chips:p.chips, debt:p.debt}; });
           S.zombieDeclined={}; S.keepDie=null; S.pickMode=null;
           $("round-title").textContent="ラウンド "+S.round+" / "+S.totalRounds;
@@ -4092,7 +4381,8 @@
           st.innerHTML=guestStandHtml;
           verifyCharImgs(st);
           var bb=$("btn-to-bet"); bb.style.display="none";
-          renderSkillPanel();
+          renderDeclareStep();
+          renderDeclareStatus();
           show("scr-round"); return;
         }
         if(data.type==="betPhase"){
@@ -4125,7 +4415,31 @@
           S.keepDie=null; S.pickMode=null; S.lastThrowNone=false;
           guestRenderTurn(); return;
         }
-        if(data.type==="skillCutin"){ playSkillCutin(data.idx, data.note||"", function(){}); return; }
+        if(data.type==="skillCutin"){ playSkillCutin(data.idx, data.note||"", function(){}, data.gate); return; }
+        if(data.type==="cutinStatus"){
+          var csc=S.cutinCur;
+          if(csc && csc.id===data.gate){
+            csc.remoteConfirmed={};
+            (data.confirmed||[]).forEach(function(pi){ csc.remoteConfirmed[pi]=true; });
+            renderCutinStatus();
+          }
+          return;
+        }
+        if(data.type==="cutinClose"){
+          var ccl=S.cutinCur;
+          if(ccl && ccl.id===data.gate && !ccl.finished){ ccl.finished=true; if(ccl.closeFn) ccl.closeFn(); }
+          return;
+        }
+        if(data.type==="declareState"){
+          S.declareAnswers=data.answers||{};
+          if(data.skills) S.roundSkills=data.skills;
+          renderDeclareStep(); renderDeclareStatus(); return;
+        }
+        if(data.type==="declareDone"){
+          S.declareDone=true;
+          if(data.answers) S.declareAnswers=data.answers;
+          renderDeclareStep(); renderDeclareStatus(); return;
+        }
         if(data.type==="rewind"){ if(data.players) mpApplyWire(data.players); return; }
         if(data.type==="zombiePrompt"){
           $("zombie-text").textContent="目なしで負けそう…！ベット "+(data.bet||0)+"枚 を2倍の "+((data.bet||0)*2)+"枚 にしてもう一度振る？（スキルは一巡1回）";
